@@ -609,7 +609,6 @@ export default function App() {
       <footer className="footer">
         <div className="wrap foot-in">
           <span>© {new Date().getFullYear()} {site.name}</span>
-          <span>Built with React and three.js</span>
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>
