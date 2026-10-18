@@ -24,9 +24,8 @@ function Nav({ theme, toggle }) {
     <header className="nav">
       <div className="nav-in">
         <a href="#top" className="brand">omkaar sampigeadi<i aria-hidden="true" /></a>
-        <span className="nav-mid">Robotics · Hardware</span>
+        <span className="nav-mid">Robotics · Hardware · CompE @ Georgia Tech</span>
         <nav className="nav-links" aria-label="Primary">
-          <a href="#media">Photos &amp; media</a>
           <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
           <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
           <span className="vr" aria-hidden="true" />
@@ -553,6 +552,13 @@ function Contact() {
   return (
     <section id="contact" className="contact-wrap">
       <div className={`contact-widget ${terminalOpen ? "is-open" : ""}`}>
+        <div className="mobile-contact" aria-label="Contact information">
+          <b>Contact Omkaar</b>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+          <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+          {site.resume && <a href={site.resume} target="_blank" rel="noreferrer">Resume ↗</a>}
+        </div>
         {terminalOpen && (
           <div id="contact-terminal" className="contact-popover">
             <div className="contact-popover-head">

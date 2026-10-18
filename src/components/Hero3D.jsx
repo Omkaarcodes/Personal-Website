@@ -128,7 +128,14 @@ const CSS = `
 .xv-about dt{font:600 10.5px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
 .xv-about dd{margin:0}
 .xv-link{display:inline-block;color:inherit;font:600 12px/1 ui-monospace,monospace;text-decoration:underline;text-underline-offset:3px}
-@media (max-width:640px){.xv-dock{bottom:84px}.xv-bar button{padding:8px 10px}.xv-stem{width:12px}}
+@media (max-width:640px){
+  .xv-dock{bottom:84px;width:calc(100% - 24px)}
+  .xv-bar{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px}
+  .xv-bar button{min-width:0;padding:9px 4px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xv-sep{display:none}
+  .xv-stem{width:12px}
+  .xv-txt{max-width:112px;overflow:hidden;text-overflow:ellipsis}
+}
 @media (prefers-reduced-motion:reduce){.xv-bar button{transition:none}}
 `;
  
