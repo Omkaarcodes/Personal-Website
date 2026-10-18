@@ -132,9 +132,7 @@ function LiveProjectTracker() {
                     </li>
                   ))}
                 </ul>
-                <p className="verification-note">
-                  Completion path: connect the CPU, run <code>make smoke</code>, run <code>make regress</code>, then use Cadence and SimVision to resolve any remaining failures.
-                </p>
+          
               </section>
             )}
           </article>

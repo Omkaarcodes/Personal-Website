@@ -60,8 +60,8 @@ const PART_INFO = {
 // Wires are drawn between part anchors (by `id`). Purely illustrative routing:
 // the model has no real cable geometry, so these show connections, not paths.
 const WIRES = [
-  { a: "pico", b: "motorL", role: "gold", label: "Motor + encoder" },
-  { a: "pico", b: "motorR", role: "red", label: "Motor + encoder" },
+  { a: "pico", b: "motorL", role: "gold" },
+  { a: "pico", b: "motorR", role: "red" },
 ];
  
 const VIEWS = [
@@ -150,7 +150,7 @@ export default function Hero3D({ theme }) {
   const [defs, setDefs] = useState([]);
  
   const [view, setView] = useState("full");
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState(false);
   const [showWires, setShowWires] = useState(false);
   const [exploded, setExploded] = useState(false);
   const [spin, setSpin] = useState(() =>
@@ -654,7 +654,6 @@ export default function Hero3D({ theme }) {
               ))}
               <span className="xv-sep" aria-hidden="true" />
               <button type="button" aria-pressed={showLabels} onClick={() => setShowLabels((s) => !s)}>Labels</button>
-              <button type="button" aria-pressed={showWires} onClick={() => setShowWires((s) => !s)}>Wiring</button>
               <button type="button" aria-pressed={exploded} onClick={() => setExploded((s) => !s)}>Exploded</button>
               <button type="button" aria-pressed={spin} onClick={() => setSpin((s) => !s)}>Spin</button>
               {debug && <button type="button" aria-pressed={identify} onClick={() => setIdentify((s) => !s)}>IDs</button>}
