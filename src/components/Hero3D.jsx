@@ -3,13 +3,26 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
  
 // Path to the processed model — drop xrp_parts.glb in your public/ dir.
-const MODEL_URL = "/assets/xrp_parts (1).glb";
+const MODEL_URL = "/assets/xrp_parts (1).glb"; // tip: rename the file to xrp_parts.glb and drop the "(1)"
  
 // Hero copy lives here so the framing is easy to edit.
 const COPY = {
-  kicker: "Robotics · simulation · software",
   title: "Hi, I’m Omkaar.",
   lead: "I help write the code and design the hardware that breathes life into machines, and this is where it started.",
+};
+ 
+// Shown only when someone taps "About" in the toolbar, so the hero stays clean.
+// Rows with empty text are skipped. Swap the defaults for specifics (which
+// sensors, what data you logged, what you changed, what you learned): the
+// specifics are what turn "I experimented" into evidence.
+const ABOUT = {
+  title: "About this robot",
+  rows: [
+    ["Platform", "XRP (eXperiential Robotics Platform), a small educational robot."],
+    ["Iterated", "Iterated on the build by adding distance sensors and servors for robot soccer, for example."],
+    ["Programmed", "Wrote the code that drives it."],
+    ["Sensing", "Integrated sensor data from external sources like IR and ultrasonic sensors to test what the platform can do."],
+  ],
 };
  
 const PALETTES = {
@@ -90,7 +103,7 @@ const CSS = `
 .xv-lbl[data-sel="true"] .xv-txt{background:var(--xv-on-bg);color:var(--xv-on-fg);border-color:transparent}
 .xv-tag:focus-visible{outline:2px solid var(--xv-accent);outline-offset:3px;border-radius:6px}
  
-.xv-dock{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:21;opacity:0;pointer-events:none}
+.xv-dock{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:25;opacity:0;pointer-events:none}
 .xv-card{max-width:min(340px,100%);padding:12px 14px;border-radius:10px;background:var(--xv-bg);border:1px solid var(--xv-line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--xv-fg);font:400 13px/1.45 system-ui,sans-serif}
 .xv-card header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
 .xv-card b{font-weight:650;font-size:14px}
@@ -105,6 +118,16 @@ const CSS = `
 .xv-sep{width:1px;height:16px;background:var(--xv-line);margin:0 4px}
 .xv-light{--xv-bg:rgba(255,255,255,.8);--xv-fg:#0e1a26;--xv-line:rgba(14,26,38,.16);--xv-hover:rgba(14,26,38,.07);--xv-on-bg:#0b3a5f;--xv-on-fg:#fff;--xv-accent:#0b3a5f;--xv-halo:rgba(11,58,95,.18)}
 .xv-dark{--xv-bg:rgba(16,22,30,.76);--xv-fg:#e8e6df;--xv-line:rgba(255,255,255,.16);--xv-hover:rgba(255,255,255,.08);--xv-on-bg:#f2b705;--xv-on-fg:#14110a;--xv-accent:#f2b705;--xv-halo:rgba(242,183,5,.2)}
+/* Page text sits above the model's labels. The text layers ignore the pointer so
+   clicks still reach a label tucked underneath; links stay clickable. */
+.hero-sticky .hero-top,.hero-sticky .hero-intro,.hero-sticky .hero-bottom{z-index:22;pointer-events:none}
+.hero-sticky .hero-top a,.hero-sticky .hero-intro a{pointer-events:auto}
+.xv-about{max-width:min(380px,100%)}
+.xv-about dl{margin:6px 0 10px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.xv-about dl>div{display:contents}
+.xv-about dt{font:600 10.5px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.xv-about dd{margin:0}
+.xv-link{display:inline-block;color:inherit;font:600 12px/1 ui-monospace,monospace;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:640px){.xv-dock{bottom:84px}.xv-bar button{padding:8px 10px}.xv-stem{width:12px}}
 @media (prefers-reduced-motion:reduce){.xv-bar button{transition:none}}
 `;
@@ -135,6 +158,7 @@ export default function Hero3D({ theme }) {
   );
   const [identify, setIdentify] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [about, setAbout] = useState(false);
   const [debug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("identify"));
  
   // the render loop reads UI state from a ref so toggles never rebuild the scene
@@ -152,7 +176,7 @@ export default function Hero3D({ theme }) {
   }, [theme]);
  
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") setSelected(null); };
+    const onKey = (e) => { if (e.key === "Escape") { setSelected(null); setAbout(false); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -516,7 +540,7 @@ export default function Hero3D({ theme }) {
         const o = smooth((P - 0.8) / 0.15);
         introRef.current.style.opacity = o.toFixed(3);
         introRef.current.style.transform = `translateY(${((1 - o) * 14).toFixed(1)}px)`;
-        introRef.current.style.pointerEvents = o > 0.9 ? "auto" : "none";
+        introRef.current.style.pointerEvents = "none";
       }
       if (dockRef.current) {
         const d = smooth((P - 0.95) / 0.05);
@@ -566,7 +590,7 @@ export default function Hero3D({ theme }) {
                   className="xv-tag"
                   aria-pressed={selected === d.i}
                   aria-label={d.info ? `${d.info.label}, ${CATS[d.info.cat]}` : labelText(d)}
-                  onClick={() => setSelected((s) => (s === d.i ? null : d.i))}
+                  onClick={() => { setAbout(false); setSelected((s) => (s === d.i ? null : d.i)); }}
                 >
                   <span className="xv-dot" />
                   <span className="xv-stem" />
@@ -594,6 +618,20 @@ export default function Hero3D({ theme }) {
  
         {!noGL && (
           <div className={`xv-dock xv-${theme === "dark" ? "dark" : "light"}`} ref={dockRef}>
+            {about && !sel?.info && (
+              <div className="xv-card xv-about" role="status">
+                <header>
+                  <b>{ABOUT.title}</b>
+                  <button type="button" onClick={() => setAbout(false)} aria-label="Close about">✕</button>
+                </header>
+                <dl>
+                  {ABOUT.rows.filter(([, text]) => text).map(([label, text]) => (
+                    <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
+                  ))}
+                </dl>
+                <a className="xv-link" href="#work">See the experiments ↘</a>
+              </div>
+            )}
             {sel?.info && (
               <div className="xv-card" role="status">
                 <header>
@@ -607,6 +645,8 @@ export default function Hero3D({ theme }) {
               </div>
             )}
             <div className="xv-bar" role="toolbar" aria-label="Model view controls">
+              <button type="button" aria-pressed={about} onClick={() => { setAbout((a) => !a); setSelected(null); }}>About</button>
+              <span className="xv-sep" aria-hidden="true" />
               {VIEWS.map((v) => (
                 <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => pickView(v.id)}>
                   {v.label}

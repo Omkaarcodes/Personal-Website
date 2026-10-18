@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab, { prefetchGasModel } from "./components/GasLab";
-import { site, projects, experience, stats, skills, gallery } from "./content";
+import { site, projects, liveProjects, experience, stats, skills, gallery } from "./content";
 
 function useTheme() {
   // Light by default. The moon/sun button switches, and the choice is remembered.
@@ -24,8 +24,9 @@ function Nav({ theme, toggle }) {
     <header className="nav">
       <div className="nav-in">
         <a href="#top" className="brand">omkaar sampigeadi<i aria-hidden="true" /></a>
-        <span className="nav-mid">Robotics · Simulation · Systems</span>
+        <span className="nav-mid">Robotics · Hardware</span>
         <nav className="nav-links" aria-label="Primary">
+          <a href="#media">Photos &amp; media</a>
           <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
           <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
           <span className="vr" aria-hidden="true" />
@@ -87,30 +88,201 @@ function Projects({ theme }) {
   );
 }
 
+function LiveProjectTracker() {
+  return (
+    <div className="tracker">
+      <div className="tracker-meta">
+        <span><i aria-hidden="true" />Updated October 2026</span>
+        <span>{liveProjects.length} active projects</span>
+      </div>
+      <div className="tracker-list">
+        {liveProjects.map((project) => (
+          <article className="tracker-card" key={project.id}>
+            <div className="tracker-card-head">
+              <div>
+                <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
+                <h3>{project.title}</h3>
+              </div>
+              <strong>{project.progress}%</strong>
+            </div>
+            <div className="tracker-progress" aria-label={`${project.progress}% complete`}>
+              <span style={{ width: `${project.progress}%` }} />
+            </div>
+            <p className="tracker-summary">{project.summary}</p>
+            <dl className="tracker-details">
+              <div><dt>Right now</dt><dd>{project.current}</dd></div>
+              <div><dt>Next up</dt><dd>{project.next}</dd></div>
+            </dl>
+            <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
+            {project.repo && <div className="links"><a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a></div>}
+            {project.actionItems && (
+              <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
+                <div className="verification-head">
+                  <div>
+                    <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
+                    <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
+                  </div>
+                  <span className="verification-count">{project.actionItems.filter((item) => !item.done).length} remaining</span>
+                </div>
+                <ul className="action-list">
+                  {project.actionItems.map((item) => (
+                    <li className={item.done ? "done" : ""} key={item.label}>
+                      <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
+                      <span>{item.label}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="verification-note">
+                  Completion path: connect the CPU, run <code>make smoke</code>, run <code>make regress</code>, then use Cadence and SimVision to resolve any remaining failures.
+                </p>
+              </section>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const isVideo = (g) => g.type === "video" || /\.(mp4|webm|mov)$/i.test(g.src || "");
 
-function Lightbox({ item, onClose }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [onClose]);
+function RoboticsAlbum({ items, onClose }) {
+  const storyItems = items.filter((g) => g.subsection === "GTXR Robotics");
+  const groups = [...new Set(items.filter((g) => g.subsection !== "GTXR Robotics").map((g) => g.subsection || ""))].map((subsection) => ({
+    title: subsection || "A Glimpse at my FRC Journey",
+    items: items.filter((g) => (g.subsection || "") === subsection && g.subsection !== "GTXR Robotics"),
+    description: items.find((g) => (g.subsection || "") === subsection)?.description,
+  }));
+  const [storyOpen, setStoryOpen] = useState(false);
+
   return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label={item.alt} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <button className="lb-close" onClick={onClose} aria-label="Close image">×</button>
-      <figure>
-        <img src={item.src} alt={item.alt} />
-        {item.caption && <figcaption>{item.caption}</figcaption>}
-      </figure>
+    <div className="story-modal album-modal" role="dialog" aria-modal="true" aria-labelledby="robotics-album-title" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="story-modal-panel">
+        <div className="story-modal-header">
+          <div>
+            <span className="media-story-step">Robotics</span>
+            <h3 id="robotics-album-title">A collection of things that move</h3>
+          </div>
+          <button className="lb-close story-close" onClick={onClose} aria-label="Close Robotics album">×</button>
+        </div>
+        <div className="album-content">
+          <p className="album-intro">
+            A visual archive of building, testing, repairing, and teaching robotics.
+            Each project is a small record of how an idea became something physical.
+          </p>
+          {storyItems.length > 0 && (
+            <button className="album-story-card" onClick={() => setStoryOpen((open) => !open)} aria-expanded={storyOpen}>
+              <span>
+                <small>Featured story</small>
+                <b>GTXR Robotics</b>
+                <em>From LIDAR mapping to position transmission (in progress)</em>
+              </span>
+              <span className="album-story-arrow" aria-hidden="true">{storyOpen ? "−" : "+"}</span>
+            </button>
+          )}
+          {storyOpen && (
+            <div className="album-inline-story">
+              <p className="media-story-lede">{storyItems[0]?.description || "A robotics workflow from environmental mapping to motion validation."}</p>
+              {storyItems.map((g, index) => (
+                <article className="media-story-item" key={g.src}>
+                  <div className="media-story-copy">
+                    <span className="media-story-step">0{index + 1}</span>
+                    <h5>{g.step || `Step ${index + 1}`}</h5>
+                    {g.caption && <p>{g.caption}</p>}
+                  </div>
+                  <div className="media-story-media">
+                    <figure>
+                      {isVideo(g) ? (
+                        <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
+                      ) : (
+                        <img src={g.src} alt={g.alt} loading="lazy" />
+                      )}
+                      {g.caption && <figcaption>{g.caption}</figcaption>}
+                    </figure>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="album-archive">
+            {groups.map((group) => (
+              <section className="album-group" key={group.title}>
+                <div className="album-archive-heading">
+                  <h4>{group.title}</h4>
+                </div>
+                {group.description && <p className="album-group-description">{group.description}</p>}
+                <div className="album-grid">
+                  {group.items.map((g) => (
+                    <figure key={g.src}>
+                      {isVideo(g) ? (
+                        <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
+                      ) : (
+                        <img src={g.src} alt={g.alt} loading="lazy" />
+                      )}
+                      {g.caption && <figcaption>{g.caption}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MediaAlbum({ title, description, items, onClose }) {
+  const groups = [...new Set(items.map((g) => g.subsection || ""))].map((subsection) => ({
+    title: subsection || "Archive",
+    items: items.filter((g) => (g.subsection || "") === subsection),
+    description: items.find((g) => (g.subsection || "") === subsection)?.description,
+  }));
+
+  return (
+    <div className="story-modal album-modal" role="dialog" aria-modal="true" aria-labelledby="media-album-title" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="story-modal-panel">
+        <div className="story-modal-header">
+          <div>
+            <span className="media-story-step">{title}</span>
+            <h3 id="media-album-title">{title} systems and design</h3>
+          </div>
+          <button className="lb-close story-close" onClick={onClose} aria-label={`Close ${title} album`}>×</button>
+        </div>
+        <div className="album-content">
+          <p className="album-intro">{description}</p>
+          <div className="album-archive">
+            {groups.map((group) => (
+              <section className="album-group" key={group.title}>
+                <div className="album-archive-heading">
+                  <span className="media-story-step">{group.title}</span>
+                  <h4>{group.title}</h4>
+                </div>
+                {group.description && <p className="album-group-description">{group.description}</p>}
+                <div className="album-grid">
+                  {group.items.map((g) => (
+                    <figure key={g.src}>
+                      {isVideo(g) ? (
+                        <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
+                      ) : (
+                        <img src={g.src} alt={g.alt} loading="lazy" />
+                      )}
+                      {g.caption && <figcaption>{g.caption}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 function MediaGallery() {
   const items = gallery.filter((g) => g.src);
-  const [zoom, setZoom] = useState(null);
+  const [album, setAlbum] = useState(null);
   const sections = ["Robotics", "Electronics"].map((title) => ({
     title,
     items: items.filter((g) => g.tag === title),
@@ -138,41 +310,33 @@ function MediaGallery() {
     <>
       <div className="media-scroll" tabIndex={0} role="region" aria-label="Photo and video gallery, scrollable">
         {sections.map(({ title, items: sectionItems }) => sectionItems.length > 0 && (
-          <details className="media-section" key={title}>
-            <summary>{title}</summary>
-            <div className="media-section-content">
-              {[...new Set(sectionItems.map((g) => g.subsection || ""))].map((subsection) => {
-                const groupItems = sectionItems.filter((g) => (g.subsection || "") === subsection);
-                const media = (
-                  <div className="masonry">
-                    {groupItems.map((g) => (
-                      <figure key={g.src}>
-                        {isVideo(g) ? (
-                          <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
-                        ) : (
-                          <button className="zoom" onClick={() => setZoom(g)} aria-label={`Enlarge: ${g.alt}`}>
-                            <img src={g.src} alt={g.alt} loading="lazy" />
-                          </button>
-                        )}
-                        {g.caption && <figcaption>{g.caption}</figcaption>}
-                      </figure>
-                    ))}
-                  </div>
-                );
-                return subsection ? (
-                  <details className="media-subsection" key={subsection}>
-                    <summary>{subsection}</summary>
-                    {media}
-                  </details>
-                ) : (
-                  <div className="media-subsection" key="main">{media}</div>
-                );
-              })}
+          title === "Robotics" ? (
+            <div className="media-section media-section-launch" key={title}>
+              <button className="media-album-trigger" onClick={() => setAlbum({ title, items: sectionItems })} aria-haspopup="dialog">
+                <span>{title}</span>
+                <span aria-hidden="true">↗</span>
+              </button>
             </div>
-          </details>
+          ) : (
+            <div className="media-section media-section-launch" key={title}>
+              <button className="media-album-trigger" onClick={() => setAlbum({ title, items: sectionItems })} aria-haspopup="dialog">
+                <span>{title}</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          )
         ))}
       </div>
-      {zoom && <Lightbox item={zoom} onClose={() => setZoom(null)} />}
+      {album && (album.title === "Robotics" ? (
+        <RoboticsAlbum items={album.items} onClose={() => setAlbum(null)} />
+      ) : (
+        <MediaAlbum
+          title={album.title}
+          items={album.items}
+          description="A visual archive of circuit design, sensor hardware, and the electronics that make robotic systems reliable."
+          onClose={() => setAlbum(null)}
+        />
+      ))}
     </>
   );
 }
@@ -180,7 +344,6 @@ function MediaGallery() {
 function Work({ theme }) {
   const [tab, setTab] = useState("projects");
   const secRef = useRef(null);
-  const mediaCount = gallery.filter((g) => g.src).length;
   // Start building the gas model in the background once this section is near the viewport.
   useEffect(() => {
     const el = secRef.current;
@@ -194,22 +357,42 @@ function Work({ theme }) {
         <header className="sec-head">
           <p className="kicker">The work</p>
           <h2>What I’ve built.</h2>
-          <p className="sec-copy">Open a project for the details. Two of them include a simplified live demo you can run right here, and a link to the other one is attached.</p>
+          <p className="sec-copy">Explore finished work or see what I’m actively building right now.</p>
         </header>
         <div className="tabs" role="tablist" aria-label="Work">
           <button role="tab" id="tab-projects" aria-selected={tab === "projects"} aria-controls="pane-projects" className={tab === "projects" ? "on" : ""} onClick={() => setTab("projects")}>
             Projects <small>{projects.length} projects, 2 live demos</small>
           </button>
-          <button role="tab" id="tab-media" aria-selected={tab === "media"} aria-controls="pane-media" className={tab === "media" ? "on" : ""} onClick={() => setTab("media")}>
-            Photos &amp; media <small>{mediaCount ? `${mediaCount} ${mediaCount === 1 ? "item" : "items"}` : "Robots, research, teaching"}</small>
+          <button role="tab" id="tab-tracker" aria-selected={tab === "tracker"} aria-controls="pane-tracker" className={tab === "tracker" ? "on" : ""} onClick={() => setTab("tracker")}>
+            Live project tracker <small>{liveProjects.length} active projects</small>
           </button>
         </div>
         <div role="tabpanel" id="pane-projects" aria-labelledby="tab-projects" hidden={tab !== "projects"}>
           <Projects theme={theme} />
         </div>
-        <div role="tabpanel" id="pane-media" aria-labelledby="tab-media" hidden={tab !== "media"}>
-          <MediaGallery />
+        <div role="tabpanel" id="pane-tracker" aria-labelledby="tab-tracker" hidden={tab !== "tracker"}>
+          <LiveProjectTracker />
         </div>
+      </div>
+    </section>
+  );
+}
+
+function Media() {
+  const mediaCount = gallery.filter((g) => g.src).length;
+
+  return (
+    <section id="media" className="section">
+      <div className="wrap">
+        <header className="sec-head">
+          <p className="kicker">Photos &amp; media</p>
+          <h2>A visual archive of my work.</h2>
+          <p className="sec-copy">
+            Browse moments from robotics, electronics, research, and teaching.
+            
+          </p>
+        </header>
+        <MediaGallery />
       </div>
     </section>
   );
@@ -331,7 +514,6 @@ function ContactTerminal({ open }) {
       <div className="terminal-bar">
         <span className="terminal-dots" aria-hidden="true"><i /><i /><i /></span>
         <span>contact.sh</span>
-        <span className="terminal-status">interactive</span>
       </div>
       <div className="terminal-screen" aria-live="polite">
         <div className="terminal-line terminal-muted">Last login: today · omkaar@portfolio</div>
@@ -371,16 +553,38 @@ function Contact() {
   const [terminalOpen, setTerminalOpen] = useState(false);
 
   return (
-    <section id="contact" className="wrap contact-wrap">
-      <button className="cta" type="button" aria-expanded={terminalOpen} aria-controls="contact-terminal" onClick={() => setTerminalOpen((open) => !open)}>
-        <span>
-          <small>Open to research, robotics contributions, and software development opportunities</small>
-          <b>Let’s build something together.</b>
-        </span>
-        <i aria-hidden="true">{terminalOpen ? "↑" : "↓"}</i>
-      </button>
-      <div id="contact-terminal" className={`terminal-drawer ${terminalOpen ? "is-open" : ""}`}>
-        <ContactTerminal open={terminalOpen} />
+    <section id="contact" className="contact-wrap">
+      <div className={`contact-widget ${terminalOpen ? "is-open" : ""}`}>
+        {terminalOpen && (
+          <div id="contact-terminal" className="contact-popover">
+            <div className="contact-popover-head">
+              <span>
+                <b>About me / contact</b>
+                <small>Ask for my links or resume</small>
+              </span>
+              <button type="button" onClick={() => setTerminalOpen(false)} aria-label="Close contact terminal">×</button>
+            </div>
+            <ContactTerminal open={terminalOpen} />
+          </div>
+        )}
+        <button
+          className="contact-launcher"
+          type="button"
+          aria-expanded={terminalOpen}
+          aria-controls="contact-terminal"
+          onClick={() => setTerminalOpen((open) => !open)}
+        >
+          <span className="contact-launcher-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="presentation">
+              <path d="M5 5.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 3v-3H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
+              <path d="M7.5 10h9M7.5 13h5" />
+            </svg>
+          </span>
+          <span>
+            <b>{terminalOpen ? "Close contact" : "For More Information & Contact"}</b>
+            <small>{terminalOpen ? "Return to the page" : "Get my links, resume, and info"}</small>
+          </span>
+        </button>
       </div>
     </section>
   );
@@ -394,6 +598,7 @@ export default function App() {
       <main>
         <Hero3D theme={theme} />
         <Work theme={theme} />
+        <Media />
         <Experience />
         <Contact />
       </main>
