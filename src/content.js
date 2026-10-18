@@ -21,13 +21,14 @@ export const projects = [
     title: "AMCraft",
     dates: "Jun 2025 – now",
     blurb: "A timed-exam platform for AMC math prep, used by 1,000+ people.",
+    outcome: "Outcome: a reliable practice platform that has helped more than 1,000 students prepare for AMC exams.",
     bullets: [
       "Timed mock exams and automated grading that simulate real testing conditions; reached 1,000+ users.",
       "Structured a database of 4,000+ competition problems in Supabase, with Firebase handling authentication and hosting.",
       "Cleaned the dataset with Pandas, then wrote a Python/regex pipeline that normalizes LaTeX into KaTeX-compatible formats so problems render reliably.",
     ],
     stack: ["React", "Tailwind CSS", "Firebase", "Supabase", "Python", "Pandas"],
-    links: { live: "https://amcpreparation-webapp.firebaseapp.com/", github: "" },
+    links: { live: "https://amcpreparation-webapp.firebaseapp.com/", github: "https://github.com/Omkaarcodes/AMCPreparation_Web-App" },
     hardPart: "",
     iteration: "",
     stayed: "",
@@ -38,13 +39,14 @@ export const projects = [
     title: "Benchmarking safety-oriented path planners",
     dates: "Dec 2025 – Apr 2026",
     blurb: "4,081 simulation trials comparing probabilistic-FOAM planners against A* and RRT.",
+    outcome: "Outcome: FOAM planners maintained comparable success and runtime while producing safer, higher-clearance routes.",
     bullets: [
       "Found a statistically significant obstacle-clearance advantage for FOAM algorithms (Mann-Whitney U, p < 0.001) with no cost to success rate or runtime, using chi-squared tests and two-way ANOVA.",
       "Ran 4,081 trials in a randomized-block design across 2D environments, using PathBench, an open-source pathfinding simulator.",
-      "Implemented 4 Probabilistic FOAM variants (PFM, GBPF, RBPF, HPF) and 5 custom urban occupancy-grid maps, and automated trial execution with a Bash/PowerShell pipeline.",
+      "Implemented 4 Probabilistic FOAM variants (PFM, GBPF, RBPF, HPF), which sample and evaluate candidate paths to favor routes with greater obstacle clearance, across 5 custom urban occupancy-grid maps; automated trial execution with a Bash/PowerShell pipeline.",
     ],
     stack: ["Python", "NumPy", "Matplotlib", "Bash", "PowerShell"],
-    links: { paper: "", github: "" },
+    links: { paper: "", github: "https://github.com/Omkaarcodes/PathBench-FOAM-Benchmark" },
     hardPart: "",
     iteration: "",
     stayed: "",
@@ -53,14 +55,15 @@ export const projects = [
     id: "gas",
     demo: "gas", // shows the gas-source demo inside this project
     title: "Confined-space gas diffusion localization",
-    dates: "Jul 2025 – now",
+    dates: "Jul 2026 – now",
     blurb: "A C++ PDE solver, Bayesian source localization, and planned sensor sweeps.",
+    outcome: "Outcome: a simulation pipeline that can estimate a hidden gas source and plan sensor measurements toward it.",
     bullets: [
       "Built a C++ finite-difference PDE solver for time-evolving gas concentration fields in confined spaces.",
       "Coupled it with a Bayesian source-localization pipeline and A*-based informative path planning that guides sensor sweeps toward the emission source.",
     ],
     stack: ["C++", "Finite-difference PDEs", "Bayesian inference", "A*"],
-    links: { github: "" },
+    links: { github: "https://github.com/Omkaarcodes/Bayesian-plume-tracking" },
     hardPart: "",
     iteration: "",
     stayed: "",
@@ -72,61 +75,37 @@ export const liveProjects = [
     id: "digital-design-onboarding-f26",
     title: "Digital Design Onboarding F26",
     status: "Integration & verification",
-    progress: 80,
     summary: "Building a small RV32I-style single-core processor that fetches instructions, executes the required instruction set, accesses SRAM, and halts cleanly on ebreak.",
     current: "Connecting the CPU implementation through cpu_top.sv and validating the complete processor with the provided memory controller, SRAM wrappers, and testbench.",
     next: "Run the smoke tests and full RTL tests through Cadence, then debug any integration or timing issues revealed by the processor testbench.",
-    stack: ["SystemVerilog", "RV32I", "SRAM", "Cadence"],
+    stack: ["SystemVerilog", "Verilog", "Cadence"],
     repo: "https://github.com/Omkaarcodes/Verilog-CPU",
     actionItems: [
-      { label: "Connect the implemented CPU modules through src/verilog/cpu/cpu_top.sv", done: false },
-      { label: "Confirm instruction SRAM request and response timing across multiple cycles", done: false },
-      { label: "Verify lw and sw address generation and data SRAM handshakes", done: false },
-      { label: "Verify register writeback and confirm x0 remains hardwired to zero", done: false },
-      { label: "Verify taken and not-taken beq behavior and program-counter updates", done: false },
-      { label: "Confirm ebreak enters a stable halt state without extra memory operations", done: false },
-      { label: "Run make smoke to validate the testbench and simulator wiring", done: false },
-      { label: "Run make regress and resolve failures across all 12 processor tests", done: false },
-      { label: "Inspect Cadence waveforms in SimVision for any timing or integration issues", done: false },
-      { label: "Save the final regression summary and document the completed design", done: false },
-    ],
-  },
-];
-
-export const experience = [
-  {
-    role: "Programmer & Co-Strategy Lead", // adjust to your exact title
-    org: "Questionable Engineering, FIRST Robotics Competition Team 9015",
-    dates: "2023 – 2026", // adjust to your actual dates
-    place: "Jersey City, NJ",
-    items: [
-      ["Test infrastructure", "Saved 15 hours of combined repair time during competitions by directing 40+ on-field validation cycles across two seasons to diagnose sensor, encoder, and localization failures. Integrated autonomous behavior across 5 robot subsystems and worked with mechanical subteams to validate hardware constraints inside 6-week build timelines."],
-      ["Software architecture", "Architected and maintained a Java codebase supporting 12–15 autonomous routines across the 2024 and 2025 seasons (WPILib, PathPlanner, Choreo) with CI checks gating merges. Reviewed 50+ pull requests and mentored 7 programmers through code review and onboarding."],
-      ["Competition strategy", "Built quantitative alliance-selection models from 1,000+ match-level observations across 50+ teams and 4 events, collected and modeled in Google Sheets."],
-      ["Outreach", "Delivered 200 hours of hands-on instruction in programming, drivetrain control, and iterative engineering to 2,000+ students through XRP robot-soccer and LEGO maze challenges at 4 Liberty Science Center events."],
+      { label: "Connect the CPU modules through cpu_top.sv", done: true },
+      { label: "Verify SRAM timing, load/store handshakes, and register writeback", done: false },
+      { label: "Verify instruction fetch, decode, branches, and program-counter updates", done: false },
+      { label: "Confirm ebreak halts cleanly without extra memory operations", done: false },
+      { label: "Run smoke tests and inspect Cadence waveforms for integration issues", done: false },
+      { label: "Document the final design and verification results", done: false },
     ],
   },
   {
-    role: "Arduino Program Developer",
-    org: "Upendo United Foundation Initiative",
-    dates: "May – Sep 2025",
-    place: "Kenya / Remote",
-    items: [
-      ["Curriculum", "Planned, developed, and delivered an Arduino curriculum and coordinated prototyping and circuit construction for 150 elementary school participants in Kenya, leading to 24 final project submissions."],
+    id: "robot-dog-reality-api",
+    title: "Robot dog Reality API integration",
+    status: "Lab testing",
+    summary: "Bridging a robot dog’s ROS localization and LiDAR data into a Reality API (a local shared-environment representation of the Georgia Tech Extended Reality Lab), visualized through a dashboard.",
+    current: "The dog client subscribes to the ROS pose topic through rosbridge, converts the coordinate system, and sends position updates and heartbeats to the Reality API server over WebSockets.",
+    next: "Add LiDAR point-cloud streaming and visualization so the dashboard can update its local shared-environment representation alongside the robot’s position.",
+    stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
+    repo: "https://github.com/LilG0053/RealityAPIServer",
+    actionItems: [
+      { label: "Confirm the client connects and the dog appears in the dashboard", done: true },
+      { label: "Validate coordinate conversion and the server offset", done: false },
+      { label: "Stream and visualize LiDAR point-cloud data in the dashboard", done: false },
+      { label: "Verify heartbeat timeout behavior and resilience to connection issues", done: false },
+      { label: "Test invalid pose data and document latency, dropped messages, and offsets", done: false },
     ],
   },
-];
-
-export const stats = [
-  ["200", "hours of hands-on instruction"],
-  ["2,000+", "students reached"],
-  ["150", "students tutored in STEM"],
-];
-
-export const skills = [
-  ["Languages & tools", "Python, C++, Java, TypeScript, Bash, Git, Linux, CI/CD"],
-  ["Data & simulation", "NumPy, Pandas, Matplotlib, Bayesian inference, finite-difference PDE methods, hypothesis testing (ANOVA, Mann-Whitney U-Test)"],
-  ["Web Development", "React, Tailwind CSS, Firebase, Supabase"],
 ];
 
 // Photos and videos for the "Photos & media" tab.

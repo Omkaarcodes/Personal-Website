@@ -7,8 +7,9 @@ const MODEL_URL = "/assets/xrp_parts (1).glb"; // tip: rename the file to xrp_pa
  
 // Hero copy lives here so the framing is easy to edit.
 const COPY = {
+  kicker: "Computer Engineering @ Georgia Tech",
   title: "Hi, I’m Omkaar.",
-  lead: "I help write the code and design the hardware that breathes life into machines, and this is where it started.",
+  lead: "I study Computer Engineering at Georgia Tech, and I design the systems that breathes life into machines. It all started with this robot you see here, in 10th grade.",
 };
  
 // Shown only when someone taps "About" in the toolbar, so the hero stays clean.
@@ -144,7 +145,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.xv-bar button{transition:none}}
 `;
  
-export default function Hero3D({ theme }) {
+export default function Hero3D({ theme, resumeUrl }) {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
   const introRef = useRef(null);
@@ -625,6 +626,7 @@ export default function Hero3D({ theme }) {
           </div>
           <div className="intro-right">
             <p className="lead">{COPY.lead}</p>
+            {resumeUrl && <a className="hero-resume" href={resumeUrl} target="_blank" rel="noreferrer">View resume ↗</a>}
           </div>
         </div>
  

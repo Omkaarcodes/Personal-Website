@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab, { prefetchGasModel } from "./components/GasLab";
-import { site, projects, liveProjects, experience, stats, skills, gallery } from "./content";
+import { site, projects, liveProjects, gallery } from "./content";
 
 function useTheme() {
   // Light by default. The moon/sun button switches, and the choice is remembered.
@@ -39,7 +39,7 @@ function Nav({ theme, toggle }) {
 }
 
 function Projects({ theme }) {
-  const [open, setOpen] = useState("paths");
+  const [open, setOpen] = useState(null);
   return (
     <ul className="acc-list">
       {projects.map((p) => {
@@ -59,6 +59,7 @@ function Projects({ theme }) {
               <div className="acc-clip">
                 <div className="acc-inner">
                   <ul className="bullets">{p.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
+                  {p.outcome && <p className="project-outcome">{p.outcome}</p>}
                   <div className="notes">
                     {p.hardPart && <div><h4>The hard part</h4><p>{p.hardPart}</p></div>}
                     {p.iteration && <div><h4>What I changed</h4><p>{p.iteration}</p></div>}
@@ -68,7 +69,7 @@ function Projects({ theme }) {
                   <div className="links">
                     {p.links.live && <a href={p.links.live} target="_blank" rel="noreferrer">Live site ↗</a>}
                     {p.links.paper && <a href={p.links.paper} target="_blank" rel="noreferrer">Paper ↗</a>}
-                    {p.links.github && <a href={p.links.github} target="_blank" rel="noreferrer">Code ↗</a>}
+                    {p.links.github && <a href={p.links.github} target="_blank" rel="noreferrer">Code and More Details ↗</a>}
                   </div>
                 </div>
                 {isOpen && p.demo && (
@@ -102,10 +103,6 @@ function LiveProjectTracker() {
                 <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
                 <h3>{project.title}</h3>
               </div>
-              <strong>{project.progress}%</strong>
-            </div>
-            <div className="tracker-progress" aria-label={`${project.progress}% complete`}>
-              <span style={{ width: `${project.progress}%` }} />
             </div>
             <p className="tracker-summary">{project.summary}</p>
             <dl className="tracker-details">
@@ -131,7 +128,6 @@ function LiveProjectTracker() {
                     </li>
                   ))}
                 </ul>
-          
               </section>
             )}
           </article>
@@ -280,10 +276,26 @@ function MediaAlbum({ title, description, items, onClose }) {
 function MediaGallery() {
   const items = gallery.filter((g) => g.src);
   const [album, setAlbum] = useState(null);
+  const [previewIndex, setPreviewIndex] = useState(0);
   const sections = ["Robotics", "Electronics"].map((title) => ({
     title,
     items: items.filter((g) => g.tag === title),
   }));
+  const previewItems = [
+    items.find((g) => g.src.includes("robot-build")),
+    items.find((g) => g.src.includes("robot-assembly")),
+    items.find((g) => g.src.includes("lsc-xrp")),
+    items.find((g) => g.src.includes("pcb-render")),
+    items.find((g) => g.src.includes("LIDAR")),
+  ].filter(Boolean);
+
+  useEffect(() => {
+    if (previewItems.length < 2) return undefined;
+    const interval = window.setInterval(() => {
+      setPreviewIndex((current) => (current + 1) % previewItems.length);
+    }, 3600);
+    return () => window.clearInterval(interval);
+  }, [previewItems.length]);
 
   if (!items.length) {
     return (
@@ -305,6 +317,46 @@ function MediaGallery() {
 
   return (
     <>
+      <div className="media-teaser">
+        <div className="media-teaser-copy">
+          <p className="kicker">A glimpse</p>
+          <h3>See the work in context.</h3>
+          <p>
+            A few moments from building, repairing, teaching, and testing.
+            Explore the albums for the full visual archive.
+          </p>
+        </div>
+        <div className="media-teaser-gallery" aria-label="Selected work photos">
+          {previewItems.map((item, index) => (
+            <button
+              className={`media-teaser-card ${index === previewIndex ? "is-active" : ""}`}
+              type="button"
+              key={item.src}
+              onClick={() => setAlbum({ title: item.tag, items: sections.find((section) => section.title === item.tag)?.items || [] })}
+              aria-label={`Explore more ${item.tag.toLowerCase()} media`}
+              aria-hidden={index !== previewIndex}
+              tabIndex={index === previewIndex ? 0 : -1}
+            >
+              <img src={item.src} alt="" loading="lazy" />
+            </button>
+          ))}
+          <div className="media-teaser-dots" aria-label="Choose a preview photo">
+            {previewItems.map((item, index) => (
+              <button
+                type="button"
+                className={index === previewIndex ? "is-active" : ""}
+                key={item.src}
+                onClick={() => setPreviewIndex(index)}
+                aria-label={`Show preview photo ${index + 1}`}
+                aria-pressed={index === previewIndex}
+              />
+            ))}
+          </div>
+        </div>
+        <button className="media-teaser-link" type="button" onClick={() => setAlbum({ title: "Robotics", items: sections[0].items })}>
+          Explore the full archive <span aria-hidden="true">↗</span>
+        </button>
+      </div>
       <div className="media-scroll" tabIndex={0} role="region" aria-label="Photo and video gallery, scrollable">
         {sections.map(({ title, items: sectionItems }) => sectionItems.length > 0 && (
           title === "Robotics" ? (
@@ -339,7 +391,6 @@ function MediaGallery() {
 }
 
 function Work({ theme }) {
-  const [tab, setTab] = useState("projects");
   const secRef = useRef(null);
   // Start building the gas model in the background once this section is near the viewport.
   useEffect(() => {
@@ -354,22 +405,24 @@ function Work({ theme }) {
         <header className="sec-head">
           <p className="kicker">The work</p>
           <h2>What I’ve built.</h2>
-          <p className="sec-copy">Explore finished work or see what I’m actively building right now.</p>
+          <p className="sec-copy">A selection of finished work across robotics, simulation, and systems.</p>
         </header>
-        <div className="tabs" role="tablist" aria-label="Work">
-          <button role="tab" id="tab-projects" aria-selected={tab === "projects"} aria-controls="pane-projects" className={tab === "projects" ? "on" : ""} onClick={() => setTab("projects")}>
-            Projects <small>{projects.length} projects, 2 live demos</small>
-          </button>
-          <button role="tab" id="tab-tracker" aria-selected={tab === "tracker"} aria-controls="pane-tracker" className={tab === "tracker" ? "on" : ""} onClick={() => setTab("tracker")}>
-            Live project tracker <small>{liveProjects.length} active projects</small>
-          </button>
-        </div>
-        <div role="tabpanel" id="pane-projects" aria-labelledby="tab-projects" hidden={tab !== "projects"}>
-          <Projects theme={theme} />
-        </div>
-        <div role="tabpanel" id="pane-tracker" aria-labelledby="tab-tracker" hidden={tab !== "tracker"}>
-          <LiveProjectTracker />
-        </div>
+        <Projects theme={theme} />
+      </div>
+    </section>
+  );
+}
+
+function LiveProjects() {
+  return (
+    <section id="live-projects" className="section">
+      <div className="wrap">
+        <header className="sec-head">
+          <p className="kicker">Live projects</p>
+          <h2>What I’m building now.</h2>
+          <p className="sec-copy">A concise look at the systems currently in progress and the next milestones I’m working toward.</p>
+        </header>
+        <LiveProjectTracker />
       </div>
     </section>
   );
@@ -390,43 +443,6 @@ function Media() {
           </p>
         </header>
         <MediaGallery />
-      </div>
-    </section>
-  );
-}
-
-function Experience() {
-  return (
-    <section id="experience" className="section">
-      <div className="wrap">
-        <header className="sec-head">
-          <p className="kicker">Experience</p>
-          <h2>On the field and in the classroom.</h2>
-        </header>
-        <div className="stats">
-          {stats.map(([n, l]) => <div key={l}><b>{n}</b><span>{l}</span></div>)}
-        </div>
-        <div className="exp-list">
-          {experience.map((e) => (
-            <article key={e.org} className="exp">
-              <div className="exp-meta">
-                <span>{e.dates}</span>
-                <small>{e.place}</small>
-              </div>
-              <div>
-                <h3>{e.role}</h3>
-                <p className="org">{e.org}</p>
-                <dl>
-                  {e.items.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
-                </dl>
-              </div>
-            </article>
-          ))}
-        </div>
-        <div className="toolbox">
-          <h3>Toolbox</h3>
-          <dl>{skills.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}</dl>
-        </div>
       </div>
     </section>
   );
@@ -600,10 +616,10 @@ export default function App() {
     <div id="top">
       <Nav theme={theme} toggle={toggle} />
       <main>
-        <Hero3D theme={theme} />
+        <Hero3D theme={theme} resumeUrl={site.resume} />
         <Work theme={theme} />
+        <LiveProjects />
         <Media />
-        <Experience />
         <Contact />
       </main>
       <footer className="footer">
