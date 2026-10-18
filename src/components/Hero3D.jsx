@@ -67,7 +67,6 @@ const WIRES = [
 const VIEWS = [
   { id: "full", label: "Full" },
   { id: "mechanical", label: "Mechanical" },
-  { id: "electronics", label: "Electronics" },
   { id: "xray", label: "X-ray" },
 ];
 const GHOST = 0.13;
@@ -175,11 +174,9 @@ export default function Hero3D({ theme, resumeUrl }) {
  
   // the render loop reads UI state from a ref so toggles never rebuild the scene
   uiRef.current = { view, showLabels, showWires, exploded, spin, identify, selected };
- 
+
   const pickView = (id) => {
     setView(id);
-    if (id === "electronics") setShowWires(true);
-    else if (view === "electronics") setShowWires(false);
   };
  
   useEffect(() => {

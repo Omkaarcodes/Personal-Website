@@ -89,6 +89,17 @@ function Projects({ theme }) {
 }
 
 function LiveProjectTracker() {
+  const [expandedProjects, setExpandedProjects] = useState(() => new Set());
+
+  const toggleProject = (projectId) => {
+    setExpandedProjects((current) => {
+      const next = new Set(current);
+      if (next.has(projectId)) next.delete(projectId);
+      else next.add(projectId);
+      return next;
+    });
+  };
+
   return (
     <div className="tracker">
       <div className="tracker-meta">
@@ -97,38 +108,56 @@ function LiveProjectTracker() {
       </div>
       <div className="tracker-list">
         {liveProjects.map((project) => (
-          <article className="tracker-card" key={project.id}>
+          <article className={`tracker-card ${expandedProjects.has(project.id) ? "is-expanded" : ""}`} key={project.id}>
             <div className="tracker-card-head">
               <div>
                 <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
                 <h3>{project.title}</h3>
               </div>
+              <button
+                className="tracker-toggle"
+                type="button"
+                aria-expanded={expandedProjects.has(project.id)}
+                aria-controls={`${project.id}-details`}
+                onClick={() => toggleProject(project.id)}
+              >
+                {expandedProjects.has(project.id) ? "Minimize" : "Maximize"}
+                <span aria-hidden="true">{expandedProjects.has(project.id) ? "−" : "+"}</span>
+              </button>
+            </div>
+            <div className="tracker-preview">
+              <span className="tracker-preview-graphic" aria-hidden="true"><i /><i /><i /></span>
+              <span>{project.stack.slice(0, 2).join(" · ")}</span>
             </div>
             <p className="tracker-summary">{project.summary}</p>
-            <dl className="tracker-details">
-              <div><dt>Right now</dt><dd>{project.current}</dd></div>
-              <div><dt>Next up</dt><dd>{project.next}</dd></div>
-            </dl>
-            <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
-            {project.repo && <div className="links"><a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a></div>}
-            {project.actionItems && (
-              <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
-                <div className="verification-head">
-                  <div>
-                    <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
-                    <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
-                  </div>
-                  <span className="verification-count">{project.actionItems.filter((item) => !item.done).length} remaining</span>
-                </div>
-                <ul className="action-list">
-                  {project.actionItems.map((item) => (
-                    <li className={item.done ? "done" : ""} key={item.label}>
-                      <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                      <span>{item.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+            {expandedProjects.has(project.id) && (
+              <div id={`${project.id}-details`}>
+                <dl className="tracker-details">
+                  <div><dt>Right now</dt><dd>{project.current}</dd></div>
+                  <div><dt>Next up</dt><dd>{project.next}</dd></div>
+                </dl>
+                <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
+                {project.repo && <div className="links"><a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a></div>}
+                {project.actionItems && (
+                  <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
+                    <div className="verification-head">
+                      <div>
+                        <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
+                        <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
+                      </div>
+                      <span className="verification-count">{project.actionItems.filter((item) => !item.done).length} remaining</span>
+                    </div>
+                    <ul className="action-list">
+                      {project.actionItems.map((item) => (
+                        <li className={item.done ? "done" : ""} key={item.label}>
+                          <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
+                          <span>{item.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
             )}
           </article>
         ))}
