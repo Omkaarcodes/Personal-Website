@@ -24,7 +24,7 @@ function Nav({ theme, toggle }) {
     <header className="nav">
       <div className="nav-in">
         <a href="#top" className="brand">omkaar sampigeadi<i aria-hidden="true" /></a>
-        <span className="nav-mid">Robotics · Hardware · CompE @ Georgia Tech</span>
+        <span className="nav-mid">Hi There! 👋</span>
         <nav className="nav-links" aria-label="Primary">
           <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
           <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
@@ -420,7 +420,7 @@ function LiveProjects() {
         <header className="sec-head">
           <p className="kicker">Live projects</p>
           <h2>What I’m building now.</h2>
-          <p className="sec-copy">A concise look at the systems currently in progress and the next milestones I’m working toward.</p>
+          <p className="sec-copy">A concise look at the projects currently in progress and the next milestones I’m working toward.</p>
         </header>
         <LiveProjectTracker />
       </div>

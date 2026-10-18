@@ -20,8 +20,7 @@ const ABOUT = {
   title: "About this robot",
   rows: [
     ["Platform", "XRP (eXperiential Robotics Platform), a small educational robot."],
-    ["Iterated", "Iterated on the build by adding distance sensors and servors for robot soccer, for example."],
-    ["Programmed", "Wrote the code that drives it."],
+    ["Iteration", "Iterated on the build by adding distance sensors and servors for robot soccer, for example."],
     ["Sensing", "Integrated sensor data from external sources like IR and ultrasonic sensors to test what the platform can do."],
   ],
 };

@@ -132,7 +132,7 @@ button {
 
 .modal-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--accent) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

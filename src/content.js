@@ -73,7 +73,7 @@ export const projects = [
 export const liveProjects = [
   {
     id: "digital-design-onboarding-f26",
-    title: "Digital Design Onboarding F26",
+    title: "RV32I Processor Implementation",
     status: "Integration & verification",
     summary: "Building a small RV32I-style single-core processor that fetches instructions, executes the required instruction set, accesses SRAM, and halts cleanly on ebreak.",
     current: "Connecting the CPU implementation through cpu_top.sv and validating the complete processor with the provided memory controller, SRAM wrappers, and testbench.",

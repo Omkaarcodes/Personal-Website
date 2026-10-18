@@ -13,6 +13,11 @@
 }
 
 * { box-sizing: border-box; }
+:root { scrollbar-color: var(--accent) transparent; scrollbar-width: thin; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--accent); border: 3px solid transparent; border-radius: 999px; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 78%, var(--ink)); border-width: 2px; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
@@ -321,10 +326,10 @@ p { margin: 0; }
 
 .contact-widget { position: fixed; right: clamp(16px, 3vw, 36px); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .mobile-contact { display: none; }
-.contact-launcher { display: flex; align-items: center; gap: 11px; min-width: 230px; padding: 11px 15px 11px 11px; border: 1px solid #2a3945; border-radius: 999px; background: #101820; color: #e7edf0; cursor: pointer; box-shadow: 0 10px 28px rgba(16, 24, 32, .24); text-align: left; }
-.contact-launcher:hover { background: #17232d; }
-.contact-launcher:focus-visible { outline-color: #79c99d; }
-.contact-launcher-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #79c99d; color: #101820; }
+.contact-launcher { display: flex; align-items: center; gap: 11px; min-width: 230px; padding: 11px 15px 11px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 18%, transparent); text-align: left; }
+.contact-launcher:hover { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.contact-launcher:focus-visible { outline-color: var(--focus); }
+.contact-launcher-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--accent); color: var(--surface); }
 .contact-launcher-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .contact-launcher b, .contact-launcher small { display: block; }
 .contact-launcher b { font-size: 13px; font-weight: 500; }
@@ -395,7 +400,7 @@ p { margin: 0; }
   overscroll-behavior: contain;
   padding-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: var(--muted) transparent;
+  scrollbar-color: var(--accent) transparent;
   position: relative;
   border: 1px solid var(--line);
   background: var(--bg);
@@ -403,8 +408,8 @@ p { margin: 0; }
 }
 .media-scroll::-webkit-scrollbar { width: 8px; }
 .media-scroll::-webkit-scrollbar-track { background: transparent; }
-.media-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
-.media-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+.media-scroll::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+.media-scroll::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
 .media-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (max-width: 640px) { .media-scroll { max-height: 64vh; } }
 @media (max-width: 860px) {
@@ -422,4 +427,5 @@ p { margin: 0; }
 .ghost { aspect-ratio: 4 / 3; border: 1px dashed var(--muted); display: grid; place-items: center; background: color-mix(in srgb, var(--surface) 60%, transparent); }
 .ghost span { font-family: var(--display); font-size: 11px; color: var(--muted); }
 @media (max-width: 640px) { .ghost-grid { grid-template-columns: 1fr 1fr; } }
-.lb-close { position: absolute; top: 14px; right: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; font-size: 24px; line-height: 1; }
+.lb-close { position: absolute; top: 14px; right: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 24px; line-height: 1; transition: background-color .2s, color .2s, border-color .2s; }
+.lb-close:hover { border-color: var(--accent); background: var(--accent); color: var(--surface); }
