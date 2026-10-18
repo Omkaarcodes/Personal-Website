@@ -434,7 +434,7 @@ function Work({ theme }) {
         <header className="sec-head">
           <p className="kicker">The work</p>
           <h2>What I’ve built.</h2>
-          <p className="sec-copy">A selection of finished work across robotics, simulation, and systems.</p>
+          <p className="sec-copy">A selection of finished work across robotics, simulation, and web development.</p>
         </header>
         <Projects theme={theme} />
       </div>

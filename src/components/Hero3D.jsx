@@ -9,7 +9,7 @@ const MODEL_URL = "/assets/xrp_parts (1).glb"; // tip: rename the file to xrp_pa
 const COPY = {
   kicker: "Computer Engineering @ Georgia Tech",
   title: "Hi, I’m Omkaar.",
-  lead: "I study Computer Engineering at Georgia Tech, and I design the systems that breathes life into machines. It all started with this robot you see here, in 10th grade.",
+  lead: "I study Computer Engineering at Georgia Tech, and I design the systems that breathe life into machines. It all started with this robot you see here, in 10th grade.",
 };
  
 // Shown only when someone taps "About" in the toolbar, so the hero stays clean.
