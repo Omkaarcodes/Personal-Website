@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab, { prefetchGasModel } from "./components/GasLab";
@@ -23,7 +23,7 @@ function Nav({ theme, toggle }) {
   return (
     <header className="nav">
       <div className="nav-in">
-        <a href="#top" className="brand">omkaar sampigeadi<i aria-hidden="true" /></a>
+        <a href="#top" className="brand">Omkaar Sampigeadi</a>
         <span className="nav-mid">Hi There! 👋</span>
         <nav className="nav-links" aria-label="Primary">
           <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -88,8 +88,191 @@ function Projects({ theme }) {
   );
 }
 
+// Page scroll lock used while the tracker fills the screen. Pads for the scrollbar so the page behind doesn't jump.
+function lockScroll() {
+  const sbw = window.innerWidth - document.documentElement.clientWidth;
+  document.body.style.overflow = "hidden";
+  if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
+}
+function unlockScroll() {
+  document.body.style.overflow = "";
+  document.body.style.paddingRight = "";
+}
+
+const ZOOM_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 function LiveProjectTracker() {
   const [expandedProjects, setExpandedProjects] = useState(() => new Set());
+  const [railPosition, setRailPosition] = useState(0); // 0 = everything hidden, 100 = everything revealed
+  const [dragging, setDragging] = useState(false);
+  const [thumbR, setThumbR] = useState(24); // thumb radius in px, measured
+  const [stageW, setStageW] = useState(0); // stage inner width in px, measured
+  // "idle" -> "in" (zooming to full screen) -> "full" -> "out" (zooming back) -> "done"
+  const [phase, setPhase] = useState("idle");
+  const [slotHeight, setSlotHeight] = useState(null);
+  const draggingRef = useRef(false); // ref so pointermove never reads a stale value
+  const startedRef = useRef(false);
+  const fromRectRef = useRef(null);
+  const outAnimRef = useRef(null);
+  const slotRef = useRef(null);
+  const stageRef = useRef(null);
+  const listRef = useRef(null);
+  const thumbRef = useRef(null);
+  const zoomed = phase === "in" || phase === "full" || phase === "out";
+
+  // The rail travels from thumbR to (width - thumbR), so the thumb is never cut off at either end.
+  const railBounds = () => {
+    const stage = stageRef.current;
+    const rect = stage.getBoundingClientRect();
+    return {
+      start: rect.left + stage.clientLeft + thumbR,
+      travel: Math.max(1, stage.clientWidth - 2 * thumbR),
+    };
+  };
+
+  const positionFromEvent = (event) => {
+    const { start, travel } = railBounds();
+    return Math.min(100, Math.max(0, ((event.clientX - start) / travel) * 100));
+  };
+
+  // Measure the stage and the thumb.
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const thumb = thumbRef.current;
+    if (!stage || !thumb) return undefined;
+    const measure = () => {
+      setStageW(stage.clientWidth);
+      setThumbR((thumb.offsetWidth || 48) / 2);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    ro.observe(thumb);
+    return () => ro.disconnect();
+  }, []);
+
+  // Clip the list in pixels, using the same rail geometry as the thumb, so the visible edge
+  // and the rail line always match. Everything LEFT of the rail is revealed.
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const list = listRef.current;
+    if (!stage || !list) return undefined;
+    const apply = () => {
+      const s = stage.getBoundingClientRect();
+      const l = list.getBoundingClientRect();
+      const start = s.left + stage.clientLeft + thumbR;
+      const travel = Math.max(0, stage.clientWidth - 2 * thumbR);
+      const railX = start + (railPosition / 100) * travel;
+      list.style.clipPath = `inset(0 ${Math.max(0, l.right - railX)}px 0 0)`;
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(stage);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [railPosition, thumbR]);
+
+  // ---- Zoom intro -------------------------------------------------------
+  // Once, when the tracker scrolls into view: it grows to cover the screen. Dragging the
+  // rail all the way to the right shrinks it back into the page.
+  useEffect(() => {
+    const slot = slotRef.current;
+    if (!slot || startedRef.current) return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      startedRef.current = true;
+      return undefined;
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || startedRef.current) return;
+      startedRef.current = true;
+      io.disconnect();
+      const rect = stageRef.current.getBoundingClientRect();
+      fromRectRef.current = rect;
+      setSlotHeight(rect.height); // hold the page layout while the stage leaves the flow
+      setPhase("in");
+    }, { threshold: 0.6 });
+    io.observe(slot);
+    return () => io.disconnect();
+  }, []);
+
+  // Grow to full screen.
+  useLayoutEffect(() => {
+    if (phase !== "in") return;
+    const stage = stageRef.current;
+    const from = fromRectRef.current;
+    lockScroll();
+    const anim = stage.animate(
+      [
+        { top: `${from.top}px`, left: `${from.left}px`, width: `${from.width}px`, height: `${from.height}px` },
+        { top: "0px", left: "0px", width: `${document.documentElement.clientWidth}px`, height: `${window.innerHeight}px` },
+      ],
+      { duration: 700, easing: ZOOM_EASE }
+    );
+    anim.onfinish = () => setPhase("full");
+  }, [phase]);
+
+  // Fully revealed -> shrink back into the page.
+  useEffect(() => {
+    if (phase === "full" && railPosition >= 99.5) setPhase("out");
+  }, [phase, railPosition]);
+
+  useLayoutEffect(() => {
+    if (phase !== "out") return;
+    const stage = stageRef.current;
+    const to = slotRef.current.getBoundingClientRect();
+    const anim = stage.animate(
+      [
+        { top: "0px", left: "0px", width: `${document.documentElement.clientWidth}px`, height: `${window.innerHeight}px` },
+        { top: `${to.top}px`, left: `${to.left}px`, width: `${to.width}px`, height: `${to.height}px` },
+      ],
+      { duration: 600, easing: ZOOM_EASE, fill: "forwards" }
+    );
+    outAnimRef.current = anim;
+    anim.onfinish = () => {
+      setPhase("done");
+      setSlotHeight(null);
+      unlockScroll();
+    };
+  }, [phase]);
+
+  // Drop the held end-state in the same commit that puts the stage back in the page flow (no flicker).
+  useLayoutEffect(() => {
+    if (phase === "done") outAnimRef.current?.cancel();
+  }, [phase]);
+
+  // Escape skips the intro.
+  useEffect(() => {
+    if (!zoomed) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setRailPosition(100); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomed]);
+
+  // Never leave the page scroll-locked.
+  useEffect(() => unlockScroll, []);
+
+  // ---- Dragging ---------------------------------------------------------
+  const handlePointerDown = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.target.closest("button, a, input")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    draggingRef.current = true;
+    setDragging(true);
+    setRailPosition(positionFromEvent(event));
+  };
+
+  const handlePointerMove = (event) => {
+    if (!draggingRef.current) return;
+    setRailPosition(positionFromEvent(event));
+  };
+
+  const endDrag = (event) => {
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    draggingRef.current = false;
+    setDragging(false);
+  };
 
   const toggleProject = (projectId) => {
     setExpandedProjects((current) => {
@@ -100,67 +283,129 @@ function LiveProjectTracker() {
     });
   };
 
+  const railLeft = thumbR + Math.max(0, stageW - 2 * thumbR) * (railPosition / 100); // px
+  const zoomStyle = zoomed
+    ? { position: "fixed", inset: 0, width: "auto", height: "auto", maxWidth: "none", maxHeight: "none", margin: 0, zIndex: 9999, boxSizing: "border-box" }
+    : null;
+
   return (
     <div className="tracker">
       <div className="tracker-meta">
         <span><i aria-hidden="true" />Updated October 2026</span>
         <span>{liveProjects.length} active projects</span>
       </div>
-      <div className="tracker-list">
-        {liveProjects.map((project) => (
-          <article className={`tracker-card ${expandedProjects.has(project.id) ? "is-expanded" : ""}`} key={project.id}>
-            <div className="tracker-card-head">
-              <div>
-                <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
-                <h3>{project.title}</h3>
-              </div>
-              <button
-                className="tracker-toggle"
-                type="button"
-                aria-expanded={expandedProjects.has(project.id)}
-                aria-controls={`${project.id}-details`}
-                onClick={() => toggleProject(project.id)}
-              >
-                {expandedProjects.has(project.id) ? "Minimize" : "Maximize"}
-                <span aria-hidden="true">{expandedProjects.has(project.id) ? "−" : "+"}</span>
-              </button>
+      <div ref={slotRef} style={slotHeight ? { height: slotHeight } : undefined}>
+        <div
+          ref={stageRef}
+          className="tracker-rail-stage"
+          style={{
+            touchAction: "pan-y",
+            userSelect: "none",
+            WebkitUserSelect: "none",
+            cursor: dragging ? "ew-resize" : undefined,
+            ...zoomStyle,
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={() => { draggingRef.current = false; setDragging(false); }}
+        >
+          {(phase === "in" || phase === "full") && (
+            <button
+              type="button"
+              onClick={() => setRailPosition(100)}
+              style={{ position: "absolute", top: 16, right: 16, zIndex: 5, font: "inherit", fontSize: "0.8rem", padding: "6px 12px", border: "1px solid currentColor", background: "transparent", color: "inherit", cursor: "pointer" }}
+            >
+              Skip ↘
+            </button>
+          )}
+          <div className="tracker-reveal-control">
+            <div className="tracker-reveal-labels">
+              <span>Drag horizontally to reveal projects</span>
             </div>
-            <div className="tracker-preview">
-              <span className="tracker-preview-graphic" aria-hidden="true"><i /><i /><i /></span>
-              <span>{project.stack.slice(0, 2).join(" · ")}</span>
-            </div>
-            <p className="tracker-summary">{project.summary}</p>
-            {expandedProjects.has(project.id) && (
-              <div id={`${project.id}-details`}>
-                <dl className="tracker-details">
-                  <div><dt>Right now</dt><dd>{project.current}</dd></div>
-                  <div><dt>Next up</dt><dd>{project.next}</dd></div>
-                </dl>
-                <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
-                {project.repo && <div className="links"><a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a></div>}
-                {project.actionItems && (
-                  <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
-                    <div className="verification-head">
-                      <div>
-                        <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
-                        <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
-                      </div>
-                      <span className="verification-count">{project.actionItems.filter((item) => !item.done).length} remaining</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.5"
+              value={railPosition}
+              style={{ pointerEvents: "none" }}
+              aria-label="Move project reveal rail horizontally"
+              aria-valuetext={`${Math.round(railPosition)}% of the project area is revealed`}
+              onChange={(event) => setRailPosition(Number(event.target.value))}
+            />
+            <div className="tracker-reveal-track" style={{ left: `${railLeft}px`, pointerEvents: "none" }} aria-hidden="true" />
+            <span ref={thumbRef} className="tracker-reveal-thumb" style={{ left: `${railLeft}px`, pointerEvents: "none" }} aria-hidden="true">&lt;&gt;</span>
+          </div>
+          <div
+            className="tracker-list"
+            ref={listRef}
+            // Keep the cards inside the rail's travel range, so 0% hides everything and 100% reveals everything.
+            style={{ paddingLeft: thumbR + 12, paddingRight: thumbR + 12 }}
+          >
+            {liveProjects.map((project) => {
+              const isExpanded = expandedProjects.has(project.id);
+              const remainingItems = project.actionItems?.filter((item) => !item.done).length ?? 0;
+              return (
+                <article className={`tracker-card ${isExpanded ? "is-expanded" : ""}`} key={project.id}>
+                  <div className="tracker-card-head">
+                    <div>
+                      <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
+                      <h3>{project.title}</h3>
                     </div>
-                    <ul className="action-list">
-                      {project.actionItems.map((item) => (
-                        <li className={item.done ? "done" : ""} key={item.label}>
-                          <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                          <span>{item.label}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </div>
-            )}
-          </article>
-        ))}
+                    <button
+                      className="tracker-toggle"
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={`${project.id}-details`}
+                      onClick={() => toggleProject(project.id)}
+                    >
+                      {isExpanded ? "Minimize" : "Maximize"}
+                      <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+                    </button>
+                  </div>
+                  <div className="tracker-preview">
+                    <span className="tracker-preview-graphic" aria-hidden="true"><i /><i /><i /></span>
+                    <span>{project.stack.slice(0, 2).join(" · ")}</span>
+                  </div>
+                  <p className="tracker-summary">{project.summary}</p>
+                  <div
+                    id={`${project.id}-details`}
+                    className={`tracker-details-reveal ${isExpanded ? "is-expanded" : ""}`}
+                    style={{ maxHeight: isExpanded ? "2000px" : "0px", opacity: isExpanded ? 1 : 0 }}
+                  >
+                    <dl className="tracker-details">
+                      <div><dt>Right now</dt><dd>{project.current}</dd></div>
+                      <div><dt>Next up</dt><dd>{project.next}</dd></div>
+                    </dl>
+                    <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
+                    {project.repo && <div className="links"><a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a></div>}
+                    {project.actionItems && (
+                      <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
+                        <div className="verification-head">
+                          <div>
+                            <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
+                            <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
+                          </div>
+                          <span className="verification-count">{remainingItems} remaining</span>
+                        </div>
+                        <ul className="action-list">
+                          {project.actionItems.map((item) => (
+                            <li className={item.done ? "done" : ""} key={item.label}>
+                              <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
+                              <span>{item.label}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -447,9 +692,9 @@ function LiveProjects() {
     <section id="live-projects" className="section">
       <div className="wrap">
         <header className="sec-head">
-          <p className="kicker">Live projects</p>
+          <p className="kicker">In motion</p>
           <h2>What I’m building now.</h2>
-          <p className="sec-copy">A concise look at the projects currently in progress and the next milestones I’m working toward.</p>
+          <p className="sec-copy">Drag across the rail to move through the projects currently taking shape.</p>
         </header>
         <LiveProjectTracker />
       </div>

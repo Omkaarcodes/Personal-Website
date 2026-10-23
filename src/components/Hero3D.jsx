@@ -687,11 +687,7 @@ export default function Hero3D({ theme, resumeUrl }) {
  
         <div className="hero-bottom">
           <div className="cue">
-            <span className="cue-btn" aria-hidden="true">↓</span>
-            <div>
-              <b ref={cueRef}>Scroll to build it</b>
-              <small ref={cueSubRef}>Every part has a place.</small>
-            </div>
+          
           </div>
           <div className="count">
             <b ref={countRef}>{`00 / ${total}`}</b>
