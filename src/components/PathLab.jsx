@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 const W = 44, H = 26, R = 5;
 const idx = (x, y) => y * W + x;
@@ -137,6 +137,7 @@ function pathStats(path, dist) {
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 export default function PathLab({ theme }) {
+  const modeGroup = useId();
   const canvasRef = useRef(null);
   const wallsRef = useRef(defaultWalls());
   const paintRef = useRef({ active: false, last: null, value: 1 });
@@ -282,7 +283,7 @@ export default function PathLab({ theme }) {
           <fieldset className="seg" aria-label="Edit mode">
             {[["draw", "Draw walls"], ["erase", "Erase"], ["start", "Move start"], ["goal", "Move goal"]].map(([k, label]) => (
               <label key={k} className={mode === k ? "on" : ""}>
-                <input type="radio" name="path-mode" checked={mode === k} onChange={() => setMode(k)} />{label}
+                <input type="radio" name={modeGroup} checked={mode === k} onChange={() => setMode(k)} />{label}
               </label>
             ))}
           </fieldset>

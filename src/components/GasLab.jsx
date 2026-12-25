@@ -93,7 +93,7 @@ function randomSource() {
   }
 }
 
-export default function GasLab({ theme }) {
+export default function GasLab({ theme, active = true }) {
   const canvasRef = useRef(null);
   const simRef = useRef(null);
   const modelRef = useRef(null);
@@ -101,7 +101,7 @@ export default function GasLab({ theme }) {
   const [progress, setProgress] = useState(modelProgress);
   const [ready, setReady] = useState(false);
   const [hud, setHud] = useState({ steps: 0, conf: 0, err: null, status: "Preparing" });
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [belief, setBelief] = useState(true);
   const [reveal, setReveal] = useState(false);
   const themeRef = useRef(theme);
@@ -111,16 +111,26 @@ export default function GasLab({ theme }) {
     let alive = true;
     const on = (p) => alive && setProgress(p);
     progressListeners.add(on);
-    prefetchGasModel().then((LG) => {
-      if (!alive) return;
-      modelRef.current = LG;
-      simRef.current = newSim(randomSource());
-      setReady(true);
-    });
-    return () => { alive = false; progressListeners.delete(on); };
+    // Keep model generation off the initial 3D hero render.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      prefetchGasModel().then((LG) => {
+        if (!alive) return;
+        modelRef.current = LG;
+        simRef.current = newSim(randomSource());
+        setReady(true);
+      });
+    }, { rootMargin: "500px" });
+    observer.observe(canvasRef.current);
+    return () => {
+      alive = false;
+      observer.disconnect();
+      progressListeners.delete(on);
+    };
   }, []);
 
-  useEffect(() => { flags.current = { paused, belief, reveal }; }, [paused, belief, reveal]);
+  useEffect(() => { flags.current = { paused, belief, reveal, active }; }, [paused, belief, reveal, active]);
 
   useEffect(() => {
     if (!ready) return;
@@ -256,7 +266,7 @@ export default function GasLab({ theme }) {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
       const s = simRef.current;
-      if (!s || !visible) return;
+      if (!s || !visible || !flags.current.active) return;
       if (!flags.current.paused) {
         const n = s.fieldSteps < WARM ? 12 : 1;
         for (let k = 0; k < n; k++) stepField(s);
