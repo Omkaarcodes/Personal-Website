@@ -15,20 +15,37 @@ export const site = {
   resume: "/media/Omkaar_Resume.pdf",
 };
 
+// Listed newest first (by start date). Put new projects at the top.
 export const projects = [
   {
-    id: "amcraft",
-    title: "AMCraft",
-    dates: "Jun 2025 – now",
-    blurb: "A timed-exam platform for AMC math prep, used by 1,000+ people.",
-    outcome: "Outcome: a reliable practice platform that has helped more than 1,000 students prepare for AMC exams.",
+    id: "robot-dog",
+    title: "Robot dog Reality API integration",
+    dates: "2026",
+    blurb: "Position and LiDAR data from a robot dog, visualized in a 3D dashboard of the lab.",
+    outcome: "Outcome: the dashboard shows the robot's position and LiDAR data inside a shared model of the lab.",
     bullets: [
-      "Timed mock exams and automated grading that simulate real testing conditions; reached 1,000+ users.",
-      "Structured a database of 4,000+ competition problems in Supabase, with Firebase handling authentication and hosting.",
-      "Cleaned the dataset with Pandas, then wrote a Python/regex pipeline that normalizes LaTeX into KaTeX-compatible formats so problems render reliably.",
+      "Bridged the robot dog's ROS data into the Reality API server using rosbridge and WebSockets.",
+      "Streamed LiDAR point-cloud data to the dashboard for visualization.",
     ],
-    stack: ["React", "Tailwind CSS", "Firebase", "Supabase", "Python", "Pandas"],
-    links: { live: "https://amcpreparation-webapp.firebaseapp.com/", github: "https://github.com/Omkaarcodes/AMCPreparation_Web-App" },
+    stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
+    links: { github: "https://github.com/LilG0053/RealityAPIServer" },
+    hardPart: "",
+    iteration: "",
+    stayed: "",
+  },
+  {
+    id: "gas",
+    demo: "gas", // shows the gas-source demo inside this project
+    title: "Confined-space gas diffusion localization",
+    dates: "Jul 2026 – now",
+    blurb: "A C++ PDE solver, Bayesian source localization, and planned sensor sweeps.",
+    outcome: "Outcome: a simulation pipeline that can estimate a hidden gas source and plan sensor measurements toward it.",
+    bullets: [
+      "Built a C++ finite-difference PDE solver for time-evolving gas concentration fields in confined spaces.",
+      "Coupled it with a Bayesian source-localization pipeline and A*-based informative path planning that guides sensor sweeps toward the emission source.",
+    ],
+    stack: ["C++", "Finite-difference PDEs", "Bayesian inference", "A*"],
+    links: { github: "https://github.com/Omkaarcodes/Bayesian-plume-tracking" },
     hardPart: "",
     iteration: "",
     stayed: "",
@@ -52,23 +69,24 @@ export const projects = [
     stayed: "",
   },
   {
-    id: "gas",
-    demo: "gas", // shows the gas-source demo inside this project
-    title: "Confined-space gas diffusion localization",
-    dates: "Jul 2026 – now",
-    blurb: "A C++ PDE solver, Bayesian source localization, and planned sensor sweeps.",
-    outcome: "Outcome: a simulation pipeline that can estimate a hidden gas source and plan sensor measurements toward it.",
+    id: "amcraft",
+    title: "AMCraft",
+    dates: "Jun 2025 – now",
+    blurb: "A timed-exam platform for AMC math prep, used by 1,000+ people.",
+    outcome: "Outcome: a reliable practice platform that has helped more than 1,000 students prepare for AMC exams.",
     bullets: [
-      "Built a C++ finite-difference PDE solver for time-evolving gas concentration fields in confined spaces.",
-      "Coupled it with a Bayesian source-localization pipeline and A*-based informative path planning that guides sensor sweeps toward the emission source.",
+      "Timed mock exams and automated grading that simulate real testing conditions; reached 1,000+ users.",
+      "Structured a database of 4,000+ competition problems in Supabase, with Firebase handling authentication and hosting.",
+      "Cleaned the dataset with Pandas, then wrote a Python/regex pipeline that normalizes LaTeX into KaTeX-compatible formats so problems render reliably.",
     ],
-    stack: ["C++", "Finite-difference PDEs", "Bayesian inference", "A*"],
-    links: { github: "https://github.com/Omkaarcodes/Bayesian-plume-tracking" },
+    stack: ["React", "Tailwind CSS", "Firebase", "Supabase", "Python", "Pandas"],
+    links: { live: "https://amcpreparation-webapp.firebaseapp.com/", github: "https://github.com/Omkaarcodes/AMCPreparation_Web-App" },
     hardPart: "",
     iteration: "",
     stayed: "",
   },
 ];
+
 
 export const liveProjects = [
   {
@@ -91,48 +109,128 @@ export const liveProjects = [
   },
   {
     id: "robot-dog-reality-api",
+    page: "robot-dog", // writeup page at /projects/robot-dog
     title: "Robot dog Reality API integration",
-    status: "Lab testing",
+    status: "Complete",
     summary: "Bridging a robot dog’s ROS localization and LiDAR data into a Reality API (a local shared-environment representation of the Georgia Tech Extended Reality Lab), visualized through a dashboard.",
-    current: "The dog client subscribes to the ROS pose topic through rosbridge, converts the coordinate system, and sends position updates and heartbeats to the Reality API server over WebSockets.",
-    next: "Add LiDAR point-cloud streaming and visualization so the dashboard can update its local shared-environment representation alongside the robot’s position.",
+    current: "The dog client sends position and LiDAR data to the Reality API server, and the dashboard displays them in a model of the lab.",
+    next: "All checklist goals are complete.",
     stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
     repo: "https://github.com/LilG0053/RealityAPIServer",
     actionItems: [
-      { label: "Confirm the client connects and the dog appears in the dashboard", done: true },
-      { label: "Validate coordinate conversion and the server offset", done: false },
-      { label: "Stream and visualize LiDAR point-cloud data in the dashboard", done: false },
-      { label: "Verify heartbeat timeout behavior and resilience to connection issues", done: false },
-      { label: "Test invalid pose data and document latency, dropped messages, and offsets", done: false },
+      {
+        label: "Confirm the client connects and the dog appears in the dashboard",
+        done: true,
+      },
+      {
+        label: "Validate coordinate conversion and the server offset",
+        done: true,
+      },
+      {
+        label: "Stream and visualize LiDAR point-cloud data in the dashboard",
+        done: true,
+      },
+      {
+        label: "Verify heartbeat timeout behavior and resilience to connection issues",
+        done: true,
+      },
+      {
+        label: "Test invalid pose data and document latency, dropped messages, and offsets",
+        done: true,
+      },
     ],
   },
 ];
 
-// Photos and videos for the "Photos & media" tab.
-// Put files in public/media and reference them as "/media/name.jpg".
-//   tag     - used for the domain filter buttons ("Robotics" or "Electronics")
-//   subsection - optional subgroup heading within a domain
-//   alt     - short description for screen readers (required for photos)
-//   caption - optional line shown under the item
-// Videos: use a .mp4 or .webm file; they play in place with controls.
-export const gallery = [
-  { src: "/media/robot-build.jpg", alt: "Students and mentors working on a LEGO maze activity", tag: "Robotics", description: "FRC taught me that a robot is never finished when it first works. In the shop and at competitions, I learned to turn mechanical failures, wiring problems, and missed shots into questions I could test instead of frustrations I could only feel. Every iteration made the machine more reliable, but it also made me more comfortable building in public, failing quickly, and trying again.", caption: "Shooter prototype testing: a laser-cut wood and spare-parts testbed used to evaluate flywheel rollers and wiring before the final FRC design." },
-  { src: "/media/robot-assembly.jpg", alt: "Robot assembly work in progress", tag: "Robotics", caption: "Robot wiring: connecting power and signal paths while integrating a linear actuator into Oscar the Trashcan’s existing motor system." },
-  { src: "/media/robot-repair.jpg", alt: "A student repairing electronics on a competition robot", tag: "Robotics", caption: "Robot wiring: connecting power and signal paths while integrating a linear actuator into Oscar the Trashcan’s existing motor system." },
-  { src: "/media/robot-wiring.jpg", alt: "Close-up of wiring and electronics inside a robot", tag: "Robotics", caption: "LEGO maze outreach at Liberty Science Center, where students explored robotics through a guided, hands-on engineering challenge."
- },
-  { src: "/media/lego-outreach.jpg", alt: "Students and mentors working on a LEGO maze activity", tag: "Robotics", caption: "Robot assembly: building and testing mechanisms before integrating them into a competition-ready system." },
-  { src: "/media/lsc-xrp-outreach.jpg", alt: "Students and mentors gathered around an XRP robot-soccer activity", tag: "Robotics", caption: "XRP robot-soccer outreach: organizing the programming and assembly activities for an exhibit that welcomed more than 200 parents and children." },
-  { src: "/media/99a96a4816ec72b13b98-gallery-v1.mp4", alt: "FRC robot demonstration", tag: "Robotics", caption: "Our robot for the 2026 FIRST Robotics Competition, REBUILT." },
-  { src: "/media/67fc92f49dc873ac859d-gallery-v1.webp", alt: "Arduino lesson and circuit simulation during a summer robotics program", tag: "Robotics", subsection: "Arduino Summer Camp w/ Upendo United Foundation", description: "Teaching Arduino in the summer program changed how I understood the transfer of technical knowledge. A circuit that felt obvious to me could still be an unopened door for a student seeing it for the first time, so I learned to slow down, ask better questions, and let students discover what broke.", caption: "" },
-  { src: "/media/c2ced73e15cb055a1e70-gallery-v1.webp", alt: "Students working on computers during an Arduino summer program", tag: "Robotics", subsection: "Arduino Summer Camp w/ Upendo United Foundation", caption: "" },
-  { src: "/media/pcb-render.png", alt: "Rendered circuit board layout for robot electronics", tag: "Electronics", subsection: "Current Electronics Work", description: "Designing these boards has taught me to treat wiring as an interface rather than an afterthought. I organized connectors, switches, and status LEDs so that the system could be understood while it was being built, tested, and repaired. The layout is an exercise in translating a messy physical system into something readable enough for another person to trust.", caption: "PCB design: planning labeled connectors, switches, LEDs, and signal paths before assembling the physical electronics." },
-  { src: "/media/pcb-layout-dark.png", alt: "Dark-theme PCB layout showing robot electronics connections", tag: "Electronics", subsection: "Current Electronics Work", caption: "PCB layout review: checking the board’s component placement and connections to make the wiring easier to build and debug." },
-  { src: "/media/pcb-layout-blue.png", alt: "Blue-theme PCB layout showing robot electronics connections", tag: "Electronics", subsection: "Current Electronics Work", caption: "Circuit planning: documenting switch, LED, and connector routes for a clearer and more reliable electronics build." },
-  { src: "/media/sensor-hardware.jpg", alt: "Sensor hardware wired on a workbench", tag: "Electronics", subsection: "FRC Electronics Experiences", description: "My earlier FRC electronics work taught me that reliability often lives in details that never make it into a competition highlight. I learned to trace power and signal paths, work within hardware constraints, and make repairs while the clock was running. The most useful lesson was that good wiring is not just neat; it gives the whole team a better chance of understanding what failed.", caption: "Linear-actuator electronics: wiring a 24V-to-5V relay interface so a button press could raise and lower Oscar the Trashcan’s lid." },
-  { src: "/media/FRC-Robot -wiring1.webp", alt: "Wiring inside an FRC competition robot", tag: "Electronics", subsection: "FRC Electronics Experiences", caption: "" },
-  { src: "/media/frc-robot-wiring2.webp", alt: "FRC robot wiring and electronics", tag: "Electronics", subsection: "FRC Electronics Experiences", caption: "" },
-  { src: "/media/robot-trashcan wiring.webp", alt: "Robot wiring for Oscar the Trashcan", tag: "Electronics", subsection: "FRC Electronics Experiences", caption: "" },
-  { src: "/media/LIDAR Map Dog.jpg", alt: "LIDAR map generated from a robot dog", tag: "Robotics", subsection: "GTXR Robotics", description: "GTXR Robotics gave me a different way to ask the same question I had asked on an FRC field: how do I make a machine understand where it is? I learned to connect sensor data, position transmission, and physical movement into one chain of evidence. The work was still full of imperfect readings and debugging, but each map made the robot’s invisible understanding a little more visible.", step: "LIDAR mapping", caption: "Visualization of LIDAR point cloud from data transmitted by the Unitree Go2 Robot Dog (proof of functionality)." },
-  { src: "/media/Position Trasmission Logs.mp4", alt: "Position transmission logs from a robot dog", tag: "Robotics", subsection: "GTXR Robotics", step: "Position transmission", caption: "Processing and analyzing position data from the Unitree Go2 Robot Dog to improve navigation and control." },
+// Each entry gets its own page at /projects/<slug>, linked from "Photos & media".
+// Put files in public/media. To add a project, copy one entry and edit it.
+// Leave dates as "" to hide it. Move an entry between the two lists to regroup it.
+export const writeups = [
+  {
+    slug: "robot-dog",
+    title: "Robot dog mapping and position tracking",
+    cover: "/media/robot-dog-mapping-poster.jpg",
+    summary: "LiDAR mapping and position data from a Unitree Go2.",
+    dates: "2026",
+    writeup: [
+      "GTXR Robotics gave me a different way to ask the same question I had asked on an FRC field: how do I make a machine understand where it is? I learned to connect sensor data, position transmission, and physical movement into one chain of evidence. The work was still full of imperfect readings and debugging, but each map made the robot’s invisible understanding a little more visible.",
+    ],
+    media: [
+      { src: "/media/Robot Dog Moving.mp4", caption: "The Unitree Go2 in the lab." },
+      { src: "/media/robot-dog-mapping.mp4", caption: "The LiDAR map building as the dog moves (2x speed).", poster: "/media/robot-dog-mapping-poster.jpg" },
+      { src: "/media/robot-dog-room-map.png", caption: "Occupancy grid inside a 3D model of the room." },
+      { src: "/media/LIDAR Map Dog.jpg", caption: "LiDAR point cloud from the Unitree Go2." },
+      { src: "/media/Position Trasmission Logs.mp4", caption: "Position data being transmitted from the dog." },
+    ],
+  },
+  {
+    slug: "robot-pcb",
+    title: "Robot electronics PCB",
+    cover: "/media/pcb-render.png",
+    summary: "A board for connectors, switches and status LEDs.",
+    dates: "",
+    writeup: [
+      "Designing these boards has taught me to treat wiring as an interface rather than an afterthought. I organized connectors, switches, and status LEDs so that the system could be understood while it was being built, tested, and repaired. The layout is an exercise in translating a messy physical system into something readable enough for another person to trust.",
+    ],
+    media: [
+      { src: "/media/pcb-render.png", caption: "Board render: labeled connectors, switches and LEDs." },
+      { src: "/media/pcb-layout-dark.png", caption: "Layout review of component placement and connections." },
+      { src: "/media/pcb-layout-blue.png", caption: "Switch, LED and connector routing." },
+    ],
+  },
+];
+
+// Earlier work, listed under "High school".
+export const highSchool = [
+  {
+    slug: "frc-9015",
+    title: "FRC Team 9015",
+    cover: "/media/robot-build.jpg",
+    summary: "Building, testing and repairing competition robots.",
+    dates: "2023 onward",
+    writeup: [
+      "FRC taught me that a robot is never finished when it first works. In the shop and at competitions, I learned to turn mechanical failures, wiring problems, and missed shots into questions I could test instead of frustrations I could only feel. Every iteration made the machine more reliable, but it also made me more comfortable building in public, failing quickly, and trying again.",
+      "My earlier FRC electronics work taught me that reliability often lives in details that never make it into a competition highlight. I learned to trace power and signal paths, work within hardware constraints, and make repairs while the clock was running. The most useful lesson was that good wiring is not just neat; it gives the whole team a better chance of understanding what failed.",
+    ],
+    media: [
+      { src: "/media/99a96a4816ec72b13b98-gallery-v1.mp4", caption: "Our robot for the 2026 season, REBUILT." },
+      { src: "/media/robot-build.jpg", caption: "Shooter prototype testing." },
+      { src: "/media/lego-outreach.jpg", caption: "Testing mechanisms in the shop." },
+      { src: "/media/frc-robot-wiring2.webp", caption: "Drivetrain and electronics layout." },
+      { src: "/media/FRC-Robot -wiring1.webp", caption: "Power and control wiring." },
+      { src: "/media/robot-assembly.jpg", caption: "Tracing connections up close." },
+    ],
+  },
+  {
+    slug: "oscar",
+    title: "Oscar the Trashcan",
+    cover: "/media/robot-repair.jpg",
+    summary: "A motorized lid driven by a linear actuator.",
+    dates: "",
+    writeup: [
+      "Added a linear actuator to Oscar's existing motor system and wired a 24V-to-5V relay interface, so a button press could raise and lower the lid.",
+    ],
+    media: [
+      { src: "/media/robot-repair.jpg", caption: "Linear actuator and relay board." },
+      { src: "/media/sensor-hardware.jpg", caption: "Wiring the electronics." },
+      { src: "/media/robot-trashcan wiring.webp", caption: "Electronics on the workbench." },
+    ],
+  },
+  {
+    slug: "outreach",
+    title: "Outreach and teaching",
+    cover: "/media/lsc-xrp-outreach.jpg",
+    summary: "XRP robot soccer and an Arduino summer program.",
+    dates: "",
+    writeup: [
+      "Organized programming and assembly activities for an XRP robot-soccer exhibit at Liberty Science Center that welcomed more than 200 parents and children.",
+      "Teaching Arduino in the summer program changed how I understood the transfer of technical knowledge. A circuit that felt obvious to me could still be an unopened door for a student seeing it for the first time, so I learned to slow down, ask better questions, and let students discover what broke.",
+    ],
+    media: [
+      { src: "/media/lsc-xrp-outreach.jpg", caption: "XRP robot soccer at Liberty Science Center." },
+      { src: "/media/robot-wiring.jpg", caption: "Students driving through the LEGO maze." },
+      { src: "/media/67fc92f49dc873ac859d-gallery-v1.webp", caption: "Arduino lesson with Upendo United Foundation." },
+      { src: "/media/c2ced73e15cb055a1e70-gallery-v1.webp", caption: "Students at the summer program." },
+    ],
+  },
 ];

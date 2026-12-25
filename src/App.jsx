@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab, { prefetchGasModel } from "./components/GasLab";
-import { site, projects, liveProjects, gallery } from "./content";
+import { site, projects, liveProjects, writeups, highSchool } from "./content";
 
 function useTheme() {
   // Light by default. The moon/sun button switches, and the choice is remembered.
@@ -19,11 +19,11 @@ function useTheme() {
   return [theme, toggle];
 }
 
-function Nav({ theme, toggle }) {
+function Nav({ theme, toggle, home }) {
   return (
     <header className="nav">
       <div className="nav-in">
-        <a href="#top" className="brand">Omkaar Sampigeadi</a>
+        <a href={home ? "#top" : "/"} className="brand">Omkaar Sampigeadi</a>
         <span className="nav-mid">Hi There! 👋</span>
         <nav className="nav-links" aria-label="Primary">
           <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -67,9 +67,10 @@ function Projects({ theme }) {
                   </div>
                   <div className="chips">{p.stack.map((s) => <span key={s}>{s}</span>)}</div>
                   <div className="links">
+                    <a href={`/projects/${p.id}`}>Read the writeup →</a>
                     {p.links.live && <a href={p.links.live} target="_blank" rel="noreferrer">Live site ↗</a>}
                     {p.links.paper && <a href={p.links.paper} target="_blank" rel="noreferrer">Paper ↗</a>}
-                    {p.links.github && <a href={p.links.github} target="_blank" rel="noreferrer">Code and More Details ↗</a>}
+                    {p.links.github && <a href={p.links.github} target="_blank" rel="noreferrer">Code ↗</a>}
                   </div>
                 </div>
                 {isOpen && p.demo && (
@@ -88,191 +89,9 @@ function Projects({ theme }) {
   );
 }
 
-// Page scroll lock used while the tracker fills the screen. Pads for the scrollbar so the page behind doesn't jump.
-function lockScroll() {
-  const sbw = window.innerWidth - document.documentElement.clientWidth;
-  document.body.style.overflow = "hidden";
-  if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
-}
-function unlockScroll() {
-  document.body.style.overflow = "";
-  document.body.style.paddingRight = "";
-}
-
-const ZOOM_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-
 function LiveProjectTracker() {
   const [expandedProjects, setExpandedProjects] = useState(() => new Set());
-  const [railPosition, setRailPosition] = useState(0); // 0 = everything hidden, 100 = everything revealed
-  const [dragging, setDragging] = useState(false);
-  const [thumbR, setThumbR] = useState(24); // thumb radius in px, measured
-  const [stageW, setStageW] = useState(0); // stage inner width in px, measured
-  // "idle" -> "in" (zooming to full screen) -> "full" -> "out" (zooming back) -> "done"
-  const [phase, setPhase] = useState("idle");
-  const [slotHeight, setSlotHeight] = useState(null);
-  const draggingRef = useRef(false); // ref so pointermove never reads a stale value
-  const startedRef = useRef(false);
-  const fromRectRef = useRef(null);
-  const outAnimRef = useRef(null);
-  const slotRef = useRef(null);
-  const stageRef = useRef(null);
-  const listRef = useRef(null);
-  const thumbRef = useRef(null);
-  const zoomed = phase === "in" || phase === "full" || phase === "out";
-
-  // The rail travels from thumbR to (width - thumbR), so the thumb is never cut off at either end.
-  const railBounds = () => {
-    const stage = stageRef.current;
-    const rect = stage.getBoundingClientRect();
-    return {
-      start: rect.left + stage.clientLeft + thumbR,
-      travel: Math.max(1, stage.clientWidth - 2 * thumbR),
-    };
-  };
-
-  const positionFromEvent = (event) => {
-    const { start, travel } = railBounds();
-    return Math.min(100, Math.max(0, ((event.clientX - start) / travel) * 100));
-  };
-
-  // Measure the stage and the thumb.
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    const thumb = thumbRef.current;
-    if (!stage || !thumb) return undefined;
-    const measure = () => {
-      setStageW(stage.clientWidth);
-      setThumbR((thumb.offsetWidth || 48) / 2);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(stage);
-    ro.observe(thumb);
-    return () => ro.disconnect();
-  }, []);
-
-  // Clip the list in pixels, using the same rail geometry as the thumb, so the visible edge
-  // and the rail line always match. Everything LEFT of the rail is revealed.
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    const list = listRef.current;
-    if (!stage || !list) return undefined;
-    const apply = () => {
-      const s = stage.getBoundingClientRect();
-      const l = list.getBoundingClientRect();
-      const start = s.left + stage.clientLeft + thumbR;
-      const travel = Math.max(0, stage.clientWidth - 2 * thumbR);
-      const railX = start + (railPosition / 100) * travel;
-      list.style.clipPath = `inset(0 ${Math.max(0, l.right - railX)}px 0 0)`;
-    };
-    apply();
-    const ro = new ResizeObserver(apply);
-    ro.observe(stage);
-    ro.observe(list);
-    return () => ro.disconnect();
-  }, [railPosition, thumbR]);
-
-  // ---- Zoom intro -------------------------------------------------------
-  // Once, when the tracker scrolls into view: it grows to cover the screen. Dragging the
-  // rail all the way to the right shrinks it back into the page.
-  useEffect(() => {
-    const slot = slotRef.current;
-    if (!slot || startedRef.current) return undefined;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      startedRef.current = true;
-      return undefined;
-    }
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || startedRef.current) return;
-      startedRef.current = true;
-      io.disconnect();
-      const rect = stageRef.current.getBoundingClientRect();
-      fromRectRef.current = rect;
-      setSlotHeight(rect.height); // hold the page layout while the stage leaves the flow
-      setPhase("in");
-    }, { threshold: 0.6 });
-    io.observe(slot);
-    return () => io.disconnect();
-  }, []);
-
-  // Grow to full screen.
-  useLayoutEffect(() => {
-    if (phase !== "in") return;
-    const stage = stageRef.current;
-    const from = fromRectRef.current;
-    lockScroll();
-    const anim = stage.animate(
-      [
-        { top: `${from.top}px`, left: `${from.left}px`, width: `${from.width}px`, height: `${from.height}px` },
-        { top: "0px", left: "0px", width: `${document.documentElement.clientWidth}px`, height: `${window.innerHeight}px` },
-      ],
-      { duration: 700, easing: ZOOM_EASE }
-    );
-    anim.onfinish = () => setPhase("full");
-  }, [phase]);
-
-  // Fully revealed -> shrink back into the page.
-  useEffect(() => {
-    if (phase === "full" && railPosition >= 99.5) setPhase("out");
-  }, [phase, railPosition]);
-
-  useLayoutEffect(() => {
-    if (phase !== "out") return;
-    const stage = stageRef.current;
-    const to = slotRef.current.getBoundingClientRect();
-    const anim = stage.animate(
-      [
-        { top: "0px", left: "0px", width: `${document.documentElement.clientWidth}px`, height: `${window.innerHeight}px` },
-        { top: `${to.top}px`, left: `${to.left}px`, width: `${to.width}px`, height: `${to.height}px` },
-      ],
-      { duration: 600, easing: ZOOM_EASE, fill: "forwards" }
-    );
-    outAnimRef.current = anim;
-    anim.onfinish = () => {
-      setPhase("done");
-      setSlotHeight(null);
-      unlockScroll();
-    };
-  }, [phase]);
-
-  // Drop the held end-state in the same commit that puts the stage back in the page flow (no flicker).
-  useLayoutEffect(() => {
-    if (phase === "done") outAnimRef.current?.cancel();
-  }, [phase]);
-
-  // Escape skips the intro.
-  useEffect(() => {
-    if (!zoomed) return undefined;
-    const onKey = (event) => { if (event.key === "Escape") setRailPosition(100); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [zoomed]);
-
-  // Never leave the page scroll-locked.
-  useEffect(() => unlockScroll, []);
-
-  // ---- Dragging ---------------------------------------------------------
-  const handlePointerDown = (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (event.target.closest("button, a, input")) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    draggingRef.current = true;
-    setDragging(true);
-    setRailPosition(positionFromEvent(event));
-  };
-
-  const handlePointerMove = (event) => {
-    if (!draggingRef.current) return;
-    setRailPosition(positionFromEvent(event));
-  };
-
-  const endDrag = (event) => {
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    draggingRef.current = false;
-    setDragging(false);
-  };
+  const activeCount = liveProjects.filter((p) => p.status !== "Complete").length;
 
   const toggleProject = (projectId) => {
     setExpandedProjects((current) => {
@@ -283,129 +102,81 @@ function LiveProjectTracker() {
     });
   };
 
-  const railLeft = thumbR + Math.max(0, stageW - 2 * thumbR) * (railPosition / 100); // px
-  const zoomStyle = zoomed
-    ? { position: "fixed", inset: 0, width: "auto", height: "auto", maxWidth: "none", maxHeight: "none", margin: 0, zIndex: 9999, boxSizing: "border-box" }
-    : null;
-
   return (
     <div className="tracker">
       <div className="tracker-meta">
-        <span><i aria-hidden="true" />Updated October 2026</span>
-        <span>{liveProjects.length} active projects</span>
+        <span><i aria-hidden="true" />Updated December 2026</span>
+        <span>{activeCount} active {activeCount === 1 ? "project" : "projects"}</span>
       </div>
-      <div ref={slotRef} style={slotHeight ? { height: slotHeight } : undefined}>
-        <div
-          ref={stageRef}
-          className="tracker-rail-stage"
-          style={{
-            touchAction: "pan-y",
-            userSelect: "none",
-            WebkitUserSelect: "none",
-            cursor: dragging ? "ew-resize" : undefined,
-            ...zoomStyle,
-          }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onLostPointerCapture={() => { draggingRef.current = false; setDragging(false); }}
-        >
-          {(phase === "in" || phase === "full") && (
-            <button
-              type="button"
-              onClick={() => setRailPosition(100)}
-              style={{ position: "absolute", top: 16, right: 16, zIndex: 5, font: "inherit", fontSize: "0.8rem", padding: "6px 12px", border: "1px solid currentColor", background: "transparent", color: "inherit", cursor: "pointer" }}
-            >
-              Skip ↘
-            </button>
-          )}
-          <div className="tracker-reveal-control">
-            <div className="tracker-reveal-labels">
-              <span>Drag horizontally to reveal projects</span>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="0.5"
-              value={railPosition}
-              style={{ pointerEvents: "none" }}
-              aria-label="Move project reveal rail horizontally"
-              aria-valuetext={`${Math.round(railPosition)}% of the project area is revealed`}
-              onChange={(event) => setRailPosition(Number(event.target.value))}
-            />
-            <div className="tracker-reveal-track" style={{ left: `${railLeft}px`, pointerEvents: "none" }} aria-hidden="true" />
-            <span ref={thumbRef} className="tracker-reveal-thumb" style={{ left: `${railLeft}px`, pointerEvents: "none" }} aria-hidden="true">&lt;&gt;</span>
-          </div>
-          <div
-            className="tracker-list"
-            ref={listRef}
-            // Keep the cards inside the rail's travel range, so 0% hides everything and 100% reveals everything.
-            style={{ paddingLeft: thumbR + 12, paddingRight: thumbR + 12 }}
-          >
-            {liveProjects.map((project) => {
-              const isExpanded = expandedProjects.has(project.id);
-              const remainingItems = project.actionItems?.filter((item) => !item.done).length ?? 0;
-              return (
-                <article className={`tracker-card ${isExpanded ? "is-expanded" : ""}`} key={project.id}>
-                  <div className="tracker-card-head">
-                    <div>
-                      <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
-                      <h3>{project.title}</h3>
+      <div className="tracker-list">
+        {liveProjects.map((project) => {
+          const isExpanded = expandedProjects.has(project.id);
+          const remainingItems = project.actionItems?.filter((item) => !item.done).length ?? 0;
+          return (
+            <article className={`tracker-card ${isExpanded ? "is-expanded" : ""}`} key={project.id}>
+              <div className="tracker-card-head">
+                <div>
+                  <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
+                  <h3>{project.title}</h3>
+                </div>
+                <button
+                  className="tracker-toggle"
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-controls={`${project.id}-details`}
+                  onClick={() => toggleProject(project.id)}
+                >
+                  {isExpanded ? "Minimize" : "Maximize"}
+                  <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+                </button>
+              </div>
+              <div className="tracker-preview">
+                <span className="tracker-preview-graphic" aria-hidden="true"><i /><i /><i /></span>
+                <span>{project.stack.slice(0, 2).join(" · ")}</span>
+              </div>
+              <p className="tracker-summary">{project.summary}</p>
+              <div
+                id={`${project.id}-details`}
+                className={`tracker-details-reveal ${isExpanded ? "is-expanded" : ""}`}
+                style={{ maxHeight: isExpanded ? "4000px" : "0px", opacity: isExpanded ? 1 : 0 }}
+              >
+                <dl className="tracker-details">
+                  <div><dt>Right now</dt><dd>{project.current}</dd></div>
+                  <div><dt>Next up</dt><dd>{project.next}</dd></div>
+                </dl>
+                <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
+                <div className="links">
+                      {project.page && <a href={`/projects/${project.page}`}>Read the writeup →</a>}
+                      {project.repo && <a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a>}
                     </div>
-                    <button
-                      className="tracker-toggle"
-                      type="button"
-                      aria-expanded={isExpanded}
-                      aria-controls={`${project.id}-details`}
-                      onClick={() => toggleProject(project.id)}
-                    >
-                      {isExpanded ? "Minimize" : "Maximize"}
-                      <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
-                    </button>
-                  </div>
-                  <div className="tracker-preview">
-                    <span className="tracker-preview-graphic" aria-hidden="true"><i /><i /><i /></span>
-                    <span>{project.stack.slice(0, 2).join(" · ")}</span>
-                  </div>
-                  <p className="tracker-summary">{project.summary}</p>
-                  <div
-                    id={`${project.id}-details`}
-                    className={`tracker-details-reveal ${isExpanded ? "is-expanded" : ""}`}
-                    style={{ maxHeight: isExpanded ? "2000px" : "0px", opacity: isExpanded ? 1 : 0 }}
-                  >
-                    <dl className="tracker-details">
-                      <div><dt>Right now</dt><dd>{project.current}</dd></div>
-                      <div><dt>Next up</dt><dd>{project.next}</dd></div>
-                    </dl>
-                    <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
-                    {project.repo && <div className="links"><a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a></div>}
-                    {project.actionItems && (
-                      <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
-                        <div className="verification-head">
-                          <div>
-                            <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
-                            <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
+                {project.actionItems && (
+                  <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
+                    <div className="verification-head">
+                      <div>
+                        <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
+                        <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
+                      </div>
+                      <span className="verification-count">{remainingItems} remaining</span>
+                    </div>
+                    <ul className="action-list">
+                      {project.actionItems.map((item) => (
+                        <li className={item.done ? "done" : ""} key={item.label}>
+                          <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
+                          <div className="action-body">
+                            <span className="action-label">{item.label}</span>
+                            {item.media && isExpanded && (isVideo(item.media)
+                              ? <video className="action-media" src={item.media.src} poster={item.media.poster} controls muted loop playsInline preload="metadata" aria-label={item.media.alt} />
+                              : <img className="action-media" src={item.media.src} alt={item.media.alt} loading="lazy" />)}
                           </div>
-                          <span className="verification-count">{remainingItems} remaining</span>
-                        </div>
-                        <ul className="action-list">
-                          {project.actionItems.map((item) => (
-                            <li className={item.done ? "done" : ""} key={item.label}>
-                              <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                              <span>{item.label}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </section>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );
@@ -413,254 +184,18 @@ function LiveProjectTracker() {
 
 const isVideo = (g) => g.type === "video" || /\.(mp4|webm|mov)$/i.test(g.src || "");
 
-function RoboticsAlbum({ items, onClose }) {
-  const storyItems = items.filter((g) => g.subsection === "GTXR Robotics");
-  const groups = [...new Set(items.filter((g) => g.subsection !== "GTXR Robotics").map((g) => g.subsection || ""))].map((subsection) => ({
-    title: subsection || "A Glimpse at my FRC Journey",
-    items: items.filter((g) => (g.subsection || "") === subsection && g.subsection !== "GTXR Robotics"),
-    description: items.find((g) => (g.subsection || "") === subsection)?.description,
-  }));
-  const [storyOpen, setStoryOpen] = useState(false);
-
+function ProjectMedia({ items }) {
   return (
-    <div className="story-modal album-modal" role="dialog" aria-modal="true" aria-labelledby="robotics-album-title" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="story-modal-panel">
-        <div className="story-modal-header">
-          <div>
-            <span className="media-story-step">Robotics</span>
-            <h3 id="robotics-album-title">A collection of things that move</h3>
-          </div>
-          <button className="lb-close story-close" onClick={onClose} aria-label="Close Robotics album">×</button>
-        </div>
-        <div className="album-content">
-          <p className="album-intro">
-            A visual archive of building, testing, repairing, and teaching robotics.
-            Each project is a small record of how an idea became something physical.
-          </p>
-          {storyItems.length > 0 && (
-            <button className="album-story-card" onClick={() => setStoryOpen((open) => !open)} aria-expanded={storyOpen}>
-              <span>
-                <small>Featured story</small>
-                <b>GTXR Robotics</b>
-                <em>From LIDAR mapping to position transmission (in progress)</em>
-              </span>
-              <span className="album-story-arrow" aria-hidden="true">{storyOpen ? "−" : "+"}</span>
-            </button>
-          )}
-          {storyOpen && (
-            <div className="album-inline-story">
-              <p className="media-story-lede">{storyItems[0]?.description || "A robotics workflow from environmental mapping to motion validation."}</p>
-              {storyItems.map((g, index) => (
-                <article className="media-story-item" key={g.src}>
-                  <div className="media-story-copy">
-                    <span className="media-story-step">0{index + 1}</span>
-                    <h5>{g.step || `Step ${index + 1}`}</h5>
-                    {g.caption && <p>{g.caption}</p>}
-                  </div>
-                  <div className="media-story-media">
-                    <figure>
-                      {isVideo(g) ? (
-                        <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
-                      ) : (
-                        <img src={g.src} alt={g.alt} loading="lazy" />
-                      )}
-                      {g.caption && <figcaption>{g.caption}</figcaption>}
-                    </figure>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-          <div className="album-archive">
-            {groups.map((group) => (
-              <section className="album-group" key={group.title}>
-                <div className="album-archive-heading">
-                  <h4>{group.title}</h4>
-                </div>
-                {group.description && <p className="album-group-description">{group.description}</p>}
-                <div className="album-grid">
-                  {group.items.map((g) => (
-                    <figure key={g.src}>
-                      {isVideo(g) ? (
-                        <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
-                      ) : (
-                        <img src={g.src} alt={g.alt} loading="lazy" />
-                      )}
-                      {g.caption && <figcaption>{g.caption}</figcaption>}
-                    </figure>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MediaAlbum({ title, description, items, onClose }) {
-  const groups = [...new Set(items.map((g) => g.subsection || ""))].map((subsection) => ({
-    title: subsection || "Archive",
-    items: items.filter((g) => (g.subsection || "") === subsection),
-    description: items.find((g) => (g.subsection || "") === subsection)?.description,
-  }));
-
-  return (
-    <div className="story-modal album-modal" role="dialog" aria-modal="true" aria-labelledby="media-album-title" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="story-modal-panel">
-        <div className="story-modal-header">
-          <div>
-            <span className="media-story-step">{title}</span>
-            <h3 id="media-album-title">{title} systems and design</h3>
-          </div>
-          <button className="lb-close story-close" onClick={onClose} aria-label={`Close ${title} album`}>×</button>
-        </div>
-        <div className="album-content">
-          <p className="album-intro">{description}</p>
-          <div className="album-archive">
-            {groups.map((group) => (
-              <section className="album-group" key={group.title}>
-                <div className="album-archive-heading">
-                  <span className="media-story-step">{group.title}</span>
-                  <h4>{group.title}</h4>
-                </div>
-                {group.description && <p className="album-group-description">{group.description}</p>}
-                <div className="album-grid">
-                  {group.items.map((g) => (
-                    <figure key={g.src}>
-                      {isVideo(g) ? (
-                        <video src={g.src} controls playsInline preload="metadata" aria-label={g.alt} />
-                      ) : (
-                        <img src={g.src} alt={g.alt} loading="lazy" />
-                      )}
-                      {g.caption && <figcaption>{g.caption}</figcaption>}
-                    </figure>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MediaGallery() {
-  const items = gallery.filter((g) => g.src);
-  const [album, setAlbum] = useState(null);
-  const [previewIndex, setPreviewIndex] = useState(0);
-  const sections = ["Robotics", "Electronics"].map((title) => ({
-    title,
-    items: items.filter((g) => g.tag === title),
-  }));
-  const previewItems = [
-    items.find((g) => g.src.includes("robot-build")),
-    items.find((g) => g.src.includes("robot-assembly")),
-    items.find((g) => g.src.includes("lsc-xrp")),
-    items.find((g) => g.src.includes("pcb-render")),
-    items.find((g) => g.src.includes("LIDAR")),
-  ].filter(Boolean);
-
-  useEffect(() => {
-    if (previewItems.length < 2) return undefined;
-    const interval = window.setInterval(() => {
-      setPreviewIndex((current) => (current + 1) % previewItems.length);
-    }, 3600);
-    return () => window.clearInterval(interval);
-  }, [previewItems.length]);
-
-  if (!items.length) {
-    return (
-      <div className="media-scroll">
-        <div className="media-empty">
-          <div className="ghost-grid" aria-hidden="true">
-            {["Robots", "Research", "Teaching", "Robots", "Research", "Teaching"].map((t, i) => (
-              <div key={i} className="ghost"><span>{i === 3 ? "Video" : "Photo"} · {t}</span></div>
-            ))}
-          </div>
-          <p>
-            Photos and videos go here. Drop files into <code>public/media/</code> and list them under
-            {" "}<code>gallery</code> in <code>src/content.js</code>. This placeholder disappears as soon as you add one.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="media-teaser">
-        <div className="media-teaser-copy">
-          <p className="kicker">A glimpse</p>
-          <h3>See the work in context.</h3>
-          <p>
-            A few moments from building, repairing, teaching, and testing.
-            Explore the albums for the full visual archive.
-          </p>
-        </div>
-        <div className="media-teaser-gallery" aria-label="Selected work photos">
-          {previewItems.map((item, index) => (
-            <button
-              className={`media-teaser-card ${index === previewIndex ? "is-active" : ""}`}
-              type="button"
-              key={item.src}
-              onClick={() => setAlbum({ title: item.tag, items: sections.find((section) => section.title === item.tag)?.items || [] })}
-              aria-label={`Explore more ${item.tag.toLowerCase()} media`}
-              aria-hidden={index !== previewIndex}
-              tabIndex={index === previewIndex ? 0 : -1}
-            >
-              <img src={item.src} alt="" loading="lazy" />
-            </button>
-          ))}
-          <div className="media-teaser-dots" aria-label="Choose a preview photo">
-            {previewItems.map((item, index) => (
-              <button
-                type="button"
-                className={index === previewIndex ? "is-active" : ""}
-                key={item.src}
-                onClick={() => setPreviewIndex(index)}
-                aria-label={`Show preview photo ${index + 1}`}
-                aria-pressed={index === previewIndex}
-              />
-            ))}
-          </div>
-        </div>
-        <button className="media-teaser-link" type="button" onClick={() => setAlbum({ title: "Robotics", items: sections[0].items })}>
-          Explore the full archive <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-      <div className="media-scroll" tabIndex={0} role="region" aria-label="Photo and video gallery, scrollable">
-        {sections.map(({ title, items: sectionItems }) => sectionItems.length > 0 && (
-          title === "Robotics" ? (
-            <div className="media-section media-section-launch" key={title}>
-              <button className="media-album-trigger" onClick={() => setAlbum({ title, items: sectionItems })} aria-haspopup="dialog">
-                <span>{title}</span>
-                <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-          ) : (
-            <div className="media-section media-section-launch" key={title}>
-              <button className="media-album-trigger" onClick={() => setAlbum({ title, items: sectionItems })} aria-haspopup="dialog">
-                <span>{title}</span>
-                <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-          )
-        ))}
-      </div>
-      {album && (album.title === "Robotics" ? (
-        <RoboticsAlbum items={album.items} onClose={() => setAlbum(null)} />
-      ) : (
-        <MediaAlbum
-          title={album.title}
-          items={album.items}
-          description="A visual archive of circuit design, sensor hardware, and the electronics that make robotic systems reliable."
-          onClose={() => setAlbum(null)}
-        />
+    <div className="writeup-media">
+      {items.map((m) => (
+        <figure key={m.src}>
+          {isVideo(m)
+            ? <video src={m.src} poster={m.poster} controls playsInline preload="metadata" aria-label={m.caption} />
+            : <img src={m.src} alt={m.caption} loading="lazy" />}
+          <figcaption>{m.caption}</figcaption>
+        </figure>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -689,12 +224,12 @@ function Work({ theme }) {
 
 function LiveProjects() {
   return (
-    <section id="live-projects" className="section">
+    <section id="live-projects" className="section alt">
       <div className="wrap">
         <header className="sec-head">
           <p className="kicker">In motion</p>
           <h2>What I’m building now.</h2>
-          <p className="sec-copy">Drag across the rail to move through the projects currently taking shape.</p>
+          <p className="sec-copy">The projects I’ve been working on most recently.</p>
         </header>
         <LiveProjectTracker />
       </div>
@@ -702,21 +237,74 @@ function LiveProjects() {
   );
 }
 
-function Media() {
-  const mediaCount = gallery.filter((g) => g.src).length;
+function ProjectCards({ items }) {
+  return (
+    <div className="project-cards">
+      {items.map((w) => (
+        <a className="project-card" href={`/projects/${w.slug}`} key={w.slug}>
+          <img src={w.cover} alt="" loading="lazy" />
+          <b>{w.title}</b>
+          <span>{w.summary}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
 
+function Media() {
   return (
     <section id="media" className="section">
       <div className="wrap">
         <header className="sec-head">
           <p className="kicker">Photos &amp; media</p>
           <h2>A visual archive of my work.</h2>
-          <p className="sec-copy">
-            Browse moments from robotics, electronics, research, and teaching.
-            
-          </p>
+          <p className="sec-copy">Open a project for its writeup, photos and clips.</p>
         </header>
-        <MediaGallery />
+        <ProjectCards items={writeups} />
+        <h3 className="earlier-title">High school</h3>
+        <ProjectCards items={highSchool} />
+      </div>
+    </section>
+  );
+}
+
+// A page can come from a media writeup, a timeline project, or both (matching slug and id).
+function ProjectPage({ slug }) {
+  const story = [...writeups, ...highSchool].find((w) => w.slug === slug);
+  const entry = projects.find((p) => p.id === slug);
+  const title = entry?.title || story?.title;
+
+  useEffect(() => {
+    if (title) document.title = `${title} — ${site.name}`;
+  }, [title]);
+
+  return (
+    <section className="section">
+      <div className="wrap">
+        <a className="back-link" href={entry ? "/#work" : "/#media"}>← Back to projects</a>
+        {title ? (
+          <article className="writeup">
+            <span className="writeup-date">{entry?.dates || story?.dates}</span>
+            <h1>{title}</h1>
+            {story?.writeup.map((p) => <p key={p}>{p}</p>)}
+            {entry && (
+              <>
+                {!story && <p>{entry.blurb}</p>}
+                <ul className="bullets">{entry.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
+                {entry.outcome && <p className="project-outcome">{entry.outcome}</p>}
+                {entry.hardPart && <><h3>The hard part</h3><p>{entry.hardPart}</p></>}
+                {entry.iteration && <><h3>What I changed</h3><p>{entry.iteration}</p></>}
+                {entry.stayed && <><h3>What stayed with me</h3><p>{entry.stayed}</p></>}
+                <div className="chips">{entry.stack.map((t) => <span key={t}>{t}</span>)}</div>
+                <div className="links">
+                  {entry.links.live && <a href={entry.links.live} target="_blank" rel="noreferrer">Live site ↗</a>}
+                  {entry.links.github && <a href={entry.links.github} target="_blank" rel="noreferrer">Code ↗</a>}
+                </div>
+              </>
+            )}
+            {story && <ProjectMedia items={story.media} />}
+          </article>
+        ) : <p>That project page doesn’t exist.</p>}
       </div>
     </section>
   );
@@ -886,15 +474,27 @@ function Contact() {
 
 export default function App() {
   const [theme, toggle] = useTheme();
+  // Project pages live at /projects/<slug>. Every other address shows the home page.
+  const slug = window.location.pathname.match(/^\/projects\/([^/]+)\/?$/)?.[1];
+
+  // The page renders after load, so jump to a section like /#media ourselves.
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
+
   return (
     <div id="top">
-      <Nav theme={theme} toggle={toggle} />
+      <Nav theme={theme} toggle={toggle} home={!slug} />
       <main>
-        <Hero3D theme={theme} resumeUrl={site.resume} />
-        <Work theme={theme} />
-        <LiveProjects />
-        <Media />
-        <Contact />
+        {slug ? <ProjectPage slug={slug} /> : (
+          <>
+            <Hero3D theme={theme} resumeUrl={site.resume} />
+            <Work theme={theme} />
+            <Media />
+            <LiveProjects />
+            <Contact />
+          </>
+        )}
       </main>
       <footer className="footer">
         <div className="wrap foot-in">
