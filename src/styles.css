@@ -192,11 +192,17 @@ p { margin: 0; }
 
 /* Featured projects */
 .feature, .experiments { padding-block: 40px; border-top: 1px solid var(--line); }
-.feature:has(.showcase, .project-metrics) { display: grid; grid-template-columns: 4fr 6fr; gap: 5%; align-items: center; }
-.project-metrics { display: flex; justify-content: space-around; gap: 12px; margin: 0; padding: 36px 12px; background: var(--wall); color: white; border-radius: 8px; }
+.feature:has(.showcase, .project-preview) { display: grid; grid-template-columns: 4fr 6fr; gap: 5%; align-items: center; }
+.project-preview { min-width: 0; }
+.project-preview img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.preview-footer, .project-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.preview-footer { justify-content: space-between; margin-top: 12px; }
+.preview-footer button { padding: 0 12px; min-height: 44px; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.preview-footer button:hover { border-color: var(--accent); }
+.project-metrics { margin: 0; gap: 20px; }
 .project-metrics div { display: flex; flex-direction: column-reverse; }
-.project-metrics dt { font-size: 13px; }
-.project-metrics dd { margin: 0; font: bold clamp(24px, 3.4vw, 48px) var(--display); color: #ffc739; }
+.project-metrics dt { font-size: 12px; color: var(--muted); }
+.project-metrics dd { margin: 0; font: bold 18px var(--display); }
 .feature h3, .experiments h3 { font-size: clamp(22px, 2.3vw, 32px); line-height: 1.25; margin: 12px 0; text-wrap: balance; }
 .feature h3 + p, .experiments > p, .story-link p { color: var(--muted); }
 .showcase { margin: 0; min-width: 0; }
@@ -212,7 +218,7 @@ p { margin: 0; }
 .lab-picker button[aria-pressed=true] { background: var(--accent); color: #101820; border-color: var(--accent); }
 .experiments h3 + p { margin-bottom: 24px; }
 @media (max-width: 760px) {
-  .feature:has(.showcase, .project-metrics) { grid-template-columns: 1fr; gap: 24px; }
+  .feature:has(.showcase, .project-preview) { grid-template-columns: 1fr; gap: 24px; }
   .feature, .experiments { padding-block: 28px; }
 }
 .project-outcome { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--accent); color: var(--ink); font-size: 14px; line-height: 1.5; }

@@ -49,6 +49,27 @@ function ProjectLinks({ project }) {
   );
 }
 
+function ProjectPreview({ preview, metrics }) {
+  const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return (
+    <div className="project-preview">
+      <img src={playing ? preview.animation : preview.still} alt={preview.alt} width="780" height="540" loading="lazy" />
+      <div className="preview-footer">
+        {metrics && (
+          <dl className="project-metrics">
+            {metrics.map(({ label, value }) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        )}
+        <button onClick={() => setPlaying((current) => !current)}>
+          {playing ? "Stop preview" : "Play preview"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Showcase({ story }) {
   const [index, setIndex] = useState(0);
   const item = story.media[index];
@@ -223,13 +244,7 @@ function Work({ theme }) {
                 <ProjectLinks project={project} />
               </div>
               {story?.media.length > 0 && <Showcase story={story} />}
-              {project.metrics && (
-                <dl className="project-metrics">
-                  {project.metrics.map(({ label, value }) => (
-                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-                  ))}
-                </dl>
-              )}
+              {project.preview && <ProjectPreview preview={project.preview} metrics={project.metrics} />}
             </article>
           );
         })}

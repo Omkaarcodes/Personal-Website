@@ -73,6 +73,11 @@ export const projects = [
   {
     id: "amcraft",
     title: "AMCraft",
+    preview: {
+      animation: "/media/amcraft.gif",
+      still: "/media/amcraft-still.gif",
+      alt: "AMCraft homepage, topic progress, algebra answer feedback and a geometry hint",
+    },
     dates: "Jun 2025 – now",
     blurb: "I built a practice platform for AMC math competitions with timed exams, automatic grading and typeset equations.",
     metrics: [
