@@ -19,6 +19,7 @@ export const site = {
 export const projects = [
   {
     id: "robot-dog",
+    shortTitle: "Robot dog",
     title: "Robot dog Reality API integration",
     dates: "2026",
     blurb: "I streamed position and LiDAR data from a Unitree Go2 into a 3D model of the lab so you can follow the robot as it moves.",

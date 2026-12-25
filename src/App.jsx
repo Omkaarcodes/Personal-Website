@@ -49,11 +49,17 @@ function ProjectLinks({ project }) {
   );
 }
 
-function ProjectPreview({ preview, metrics }) {
+function ProjectPreview({ preview, metrics, active }) {
   const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPlaying(!query.matches);
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   return (
     <div className="project-preview">
-      <img src={playing ? preview.animation : preview.still} alt={preview.alt} width="1300" height="900" loading="lazy" />
+      <img src={active && playing ? preview.animation : preview.still} alt={preview.alt} width="1300" height="900" loading="lazy" />
       <div className="preview-footer">
         {metrics && (
           <dl className="project-metrics">
@@ -70,13 +76,17 @@ function ProjectPreview({ preview, metrics }) {
   );
 }
 
-function Showcase({ story }) {
+function Showcase({ story, active }) {
+  const video = useRef(null);
+  useEffect(() => {
+    if (!active) video.current?.pause();
+  }, [active]);
   const [index, setIndex] = useState(0);
   const item = story.media[index];
   return (
     <figure className="showcase">
       {isVideo(item)
-        ? <video key={item.src} controls playsInline preload="metadata" src={item.src} aria-label={item.caption} />
+        ? <video ref={video} key={item.src} controls playsInline preload="metadata" src={item.src} aria-label={item.caption} />
         : <img src={item.src} alt={item.caption} loading="lazy" />}
       <figcaption>
         <span aria-live="polite">{index + 1} / {story.media.length} · {item.caption}</span>
@@ -89,24 +99,28 @@ function Showcase({ story }) {
 
 const labs = { paths: PathLab, gas: GasLab };
 
-function Experiments({ items, theme }) {
-  const [selected, setSelected] = useState(() => Math.max(0, items.findIndex((p) => p.demo === "paths")));
-  const project = items[selected];
+function Simulation({ project, theme, pinned, active }) {
   const Lab = labs[project.demo];
+  const dialog = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+
+  if (!pinned) return <Lab theme={theme} />;
   return (
-    <div className="experiments">
-      <div className="lab-picker" role="group" aria-label="Choose a simulation">
-        {items.map((item, i) => (
-          <button key={item.id} aria-pressed={i === selected} onClick={() => setSelected(i)}>
-            {item.demoLabel}
-          </button>
-        ))}
+    <div className="simulation">
+      <div className="simulation-preview" inert="">
+        <Lab theme={theme} active={active && !expanded} />
       </div>
-      <p className="kicker">{project.dates}</p>
-      <h3>{project.title}</h3>
-      <p>{project.blurb}</p>
-      <Lab theme={theme} />
-      <ProjectLinks project={project} />
+      <button className="try-demo" onClick={() => {
+        setExpanded(true);
+        dialog.current.showModal();
+      }}>Try the simulation ↗</button>
+      <dialog ref={dialog} aria-label={project.title} onClose={() => setExpanded(false)}>
+        <header>
+          <strong>{project.demoLabel}</strong>
+          <button onClick={() => dialog.current.close()}>Close ×</button>
+        </header>
+        {expanded && <Lab theme={theme} />}
+      </dialog>
     </div>
   );
 }
@@ -221,34 +235,102 @@ function ProjectMedia({ items }) {
   );
 }
 
-const featured = projects.filter((p) => !p.demo);
-const experiments = projects.filter((p) => p.demo);
+// Leave enough room for the largest preview and the fixed navigation.
+const pinQuery = "(min-width: 960px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
+
+// Measure the sticky range once per scroll frame, using the same endpoints for index jumps.
+function getWorkRange(root, panel) {
+  return {
+    start: window.scrollY + root.getBoundingClientRect().top + root.clientTop - parseFloat(getComputedStyle(panel).top),
+    travel: Math.max(1, root.clientHeight - panel.offsetHeight),
+  };
+}
 
 function Work({ theme }) {
+  const section = useRef(null);
+  const stage = useRef(null);
+  const [pinned, setPinned] = useState(() => window.matchMedia(pinQuery).matches);
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const query = window.matchMedia(pinQuery);
+    const sync = () => setPinned(query.matches);
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!pinned) return;
+    const root = section.current;
+    const panel = stage.current;
+    let frame;
+    function update() {
+      frame = null;
+      const { start, travel } = getWorkRange(root, panel);
+      const progress = Math.min(1, Math.max(0, (window.scrollY - start) / travel));
+      root.style.setProperty("--progress", progress);
+      setCurrent(Math.round(progress * (projects.length - 1)));
+    }
+    function schedule() {
+      if (frame == null) frame = requestAnimationFrame(update);
+    }
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [pinned]);
+
+  function jump(index) {
+    const { start, travel } = getWorkRange(section.current, stage.current);
+    window.scrollTo({ top: start + travel * index / (projects.length - 1), behavior: "instant" });
+  }
+
   return (
-    <section id="work" className="section alt">
-      <div className="wrap">
-        <header className="sec-head">
-          <p className="kicker">Selected projects</p>
-          <h2>What I’ve built.</h2>
+    <section id="work" className={`section alt${pinned ? " pinned" : ""}`} ref={section}
+      style={{ "--steps": projects.length - 1 }} aria-labelledby="work-title">
+      <div className="work-stage wrap" ref={stage}>
+        <header className="work-head">
+          <h2 id="work-title">What I’ve built.</h2>
+          <a href="#media">Skip to archive ↓</a>
         </header>
-        {featured.map((project) => {
-          const story = writeups.find((w) => w.slug === project.id);
-          return (
-            <article className="feature" key={project.id}>
-              <div>
-                <p className="kicker">{project.dates}</p>
-                <h3>{project.title}</h3>
-                <p>{project.blurb}</p>
-                <div className="chips">{project.stack.map((tag) => <span key={tag}>{tag}</span>)}</div>
-                <ProjectLinks project={project} />
-              </div>
-              {story?.media.length > 0 && <Showcase story={story} />}
-              {project.preview && <ProjectPreview preview={project.preview} metrics={project.metrics} />}
-            </article>
-          );
-        })}
-        {experiments.length > 0 && <Experiments items={experiments} theme={theme} />}
+        {pinned && (
+          <nav className="work-index" aria-label="Selected projects">
+            {projects.map((project, i) => (
+              <button key={project.id} aria-current={current === i ? "step" : undefined}
+                onClick={() => jump(i)}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {project.shortTitle || project.demoLabel || project.title}
+              </button>
+            ))}
+          </nav>
+        )}
+        <div className="work-panels">
+          {projects.map((project, i) => {
+            const story = writeups.find((w) => w.slug === project.id);
+            const active = !pinned || current === i;
+            return (
+              <article key={project.id} className="feature" inert={active ? undefined : ""}
+                data-position={active ? "current" : i < current ? "before" : "after"}>
+                <div className="feature-copy">
+                  <p className="kicker">{project.dates}</p>
+                  <h3>{project.title}</h3>
+                  <p>{project.blurb}</p>
+                  <div className="chips">{project.stack.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                  <ProjectLinks project={project} />
+                </div>
+                <div className="feature-visual">
+                  {story?.media.length > 0 && <Showcase story={story} active={active} />}
+                  {project.preview && <ProjectPreview preview={project.preview} metrics={project.metrics} active={active} />}
+                  {project.demo && <Simulation project={project} theme={theme} pinned={pinned} active={active} />}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
@@ -270,7 +352,7 @@ function LiveProjects() {
 }
 
 function Media() {
-  const stories = writeups.filter((story) => !featured.some((p) => p.id === story.slug));
+  const stories = writeups.filter((story) => !projects.some((p) => p.id === story.slug));
   return (
     <section id="media" className="section">
       <div className="wrap">
