@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
-import GasLab, { prefetchGasModel } from "./components/GasLab";
+import GasLab from "./components/GasLab";
 import { site, projects, liveProjects, writeups, highSchool } from "./content";
 
 function useTheme() {
@@ -38,54 +38,55 @@ function Nav({ theme, toggle, home }) {
   );
 }
 
-function Projects({ theme }) {
-  const [open, setOpen] = useState(null);
+function ProjectLinks({ project }) {
   return (
-    <ul className="acc-list">
-      {projects.map((p) => {
-        const isOpen = open === p.id;
-        return (
-          <li key={p.id} className={`acc ${isOpen ? "open" : ""}`}>
-            <button className="acc-head" aria-expanded={isOpen} aria-controls={`acc-${p.id}`} onClick={() => setOpen(isOpen ? null : p.id)}>
-              <span className="acc-date">{p.dates}</span>
-              <span className="acc-title">
-                <b>{p.title}</b>
-                <small>{p.blurb}</small>
-                {p.demo && <em className="demo-tag">Live demo inside</em>}
-              </span>
-              <span className="acc-x" aria-hidden="true">{isOpen ? "−" : "+"}</span>
-            </button>
-            <div className="acc-body" id={`acc-${p.id}`} role="region" aria-label={p.title}>
-              <div className="acc-clip">
-                <div className="acc-inner">
-                  <ul className="bullets">{p.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
-                  {p.outcome && <p className="project-outcome">{p.outcome}</p>}
-                  <div className="notes">
-                    {p.hardPart && <div><h4>The hard part</h4><p>{p.hardPart}</p></div>}
-                    {p.iteration && <div><h4>What I changed</h4><p>{p.iteration}</p></div>}
-                    {p.stayed && <div><h4>What stayed with me</h4><p>{p.stayed}</p></div>}
-                  </div>
-                  <div className="chips">{p.stack.map((s) => <span key={s}>{s}</span>)}</div>
-                  <div className="links">
-                    <a href={`/projects/${p.id}`}>Read the writeup →</a>
-                    {p.links.live && <a href={p.links.live} target="_blank" rel="noreferrer">Live site ↗</a>}
-                    {p.links.paper && <a href={p.links.paper} target="_blank" rel="noreferrer">Paper ↗</a>}
-                    {p.links.github && <a href={p.links.github} target="_blank" rel="noreferrer">Code ↗</a>}
-                  </div>
-                </div>
-                {isOpen && p.demo && (
-                  <div className="acc-demo">
-                    <p className="demo-label">Try it: a simplified version that runs in your browser</p>
-                    {p.demo === "paths" && <PathLab theme={theme} />}
-                    {p.demo === "gas" && <GasLab theme={theme} />}
-                  </div>
-                )}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="links">
+      <a href={`/projects/${project.id}`}>Read the writeup →</a>
+      {project.links.live && <a href={project.links.live}>Live site ↗</a>}
+      {project.links.paper && <a href={project.links.paper}>Paper ↗</a>}
+      {project.links.github && <a href={project.links.github}>Code ↗</a>}
+    </div>
+  );
+}
+
+function Showcase({ story }) {
+  const [index, setIndex] = useState(0);
+  const item = story.media[index];
+  return (
+    <figure className="showcase">
+      {isVideo(item)
+        ? <video key={item.src} controls playsInline preload="metadata" src={item.src} aria-label={item.caption} />
+        : <img src={item.src} alt={item.caption} loading="lazy" />}
+      <figcaption>
+        <span aria-live="polite">{index + 1} / {story.media.length} · {item.caption}</span>
+        <button aria-label="Previous media" onClick={() => setIndex((index + story.media.length - 1) % story.media.length)}>←</button>
+        <button aria-label="Next media" onClick={() => setIndex((index + 1) % story.media.length)}>→</button>
+      </figcaption>
+    </figure>
+  );
+}
+
+const labs = { paths: PathLab, gas: GasLab };
+
+function Experiments({ items, theme }) {
+  const [selected, setSelected] = useState(() => Math.max(0, items.findIndex((p) => p.demo === "paths")));
+  const project = items[selected];
+  const Lab = labs[project.demo];
+  return (
+    <div className="experiments">
+      <div className="lab-picker" role="group" aria-label="Choose a simulation">
+        {items.map((item, i) => (
+          <button key={item.id} aria-pressed={i === selected} onClick={() => setSelected(i)}>
+            {item.demoLabel}
+          </button>
+        ))}
+      </div>
+      <p className="kicker">{project.dates}</p>
+      <h3>{project.title}</h3>
+      <p>{project.blurb}</p>
+      <Lab theme={theme} />
+      <ProjectLinks project={project} />
+    </div>
   );
 }
 
@@ -199,24 +200,40 @@ function ProjectMedia({ items }) {
   );
 }
 
+const featured = projects.filter((p) => !p.demo);
+const experiments = projects.filter((p) => p.demo);
+
 function Work({ theme }) {
-  const secRef = useRef(null);
-  // Start building the gas model in the background once this section is near the viewport.
-  useEffect(() => {
-    const el = secRef.current;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { prefetchGasModel(); io.disconnect(); } }, { rootMargin: "300px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
   return (
-    <section id="work" className="section alt" ref={secRef}>
+    <section id="work" className="section alt">
       <div className="wrap">
         <header className="sec-head">
-          <p className="kicker">The work</p>
+          <p className="kicker">Selected projects</p>
           <h2>What I’ve built.</h2>
-          <p className="sec-copy">A selection of finished work across robotics, simulation, and web development.</p>
         </header>
-        <Projects theme={theme} />
+        {featured.map((project) => {
+          const story = writeups.find((w) => w.slug === project.id);
+          return (
+            <article className="feature" key={project.id}>
+              <div>
+                <p className="kicker">{project.dates}</p>
+                <h3>{project.title}</h3>
+                <p>{project.blurb}</p>
+                <div className="chips">{project.stack.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                <ProjectLinks project={project} />
+              </div>
+              {story?.media.length > 0 && <Showcase story={story} />}
+              {project.metrics && (
+                <dl className="project-metrics">
+                  {project.metrics.map(({ label, value }) => (
+                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                  ))}
+                </dl>
+              )}
+            </article>
+          );
+        })}
+        {experiments.length > 0 && <Experiments items={experiments} theme={theme} />}
       </div>
     </section>
   );
@@ -237,32 +254,25 @@ function LiveProjects() {
   );
 }
 
-function ProjectCards({ items }) {
-  return (
-    <div className="project-cards">
-      {items.map((w) => (
-        <a className="project-card" href={`/projects/${w.slug}`} key={w.slug}>
-          <img src={w.cover} alt="" loading="lazy" />
-          <b>{w.title}</b>
-          <span>{w.summary}</span>
-        </a>
-      ))}
-    </div>
-  );
-}
-
 function Media() {
+  const stories = writeups.filter((story) => !featured.some((p) => p.id === story.slug));
   return (
     <section id="media" className="section">
       <div className="wrap">
         <header className="sec-head">
-          <p className="kicker">Photos &amp; media</p>
-          <h2>A visual archive of my work.</h2>
-          <p className="sec-copy">Open a project for its writeup, photos and clips.</p>
+          <p className="kicker">Visual archive</p>
+          <h2>From the workshop.</h2>
         </header>
-        <ProjectCards items={writeups} />
-        <h3 className="earlier-title">High school</h3>
-        <ProjectCards items={highSchool} />
+        <div className="story-grid">
+          {[...stories, ...highSchool].map((story) => (
+            <a className="story-link" href={`/projects/${story.slug}`} key={story.slug}>
+              <img src={story.cover} alt="" loading="lazy" />
+              <span className="kicker">{highSchool.includes(story) ? "High school" : "Hardware"} · {story.media.length} items</span>
+              <h3>{story.title} ↗</h3>
+              <p>{story.summary}</p>
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );
