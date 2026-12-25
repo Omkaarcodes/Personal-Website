@@ -21,7 +21,7 @@ export const projects = [
     id: "robot-dog",
     title: "Robot dog Reality API integration",
     dates: "2026",
-    blurb: "Position and LiDAR data from a robot dog, visualized in a 3D dashboard of the lab.",
+    blurb: "I streamed position and LiDAR data from a Unitree Go2 into a 3D model of the lab so you can follow the robot as it moves.",
     outcome: "Outcome: the dashboard shows the robot's position and LiDAR data inside a shared model of the lab.",
     bullets: [
       "Bridged the robot dog's ROS data into the Reality API server using rosbridge and WebSockets.",
@@ -35,6 +35,7 @@ export const projects = [
   },
   {
     id: "gas",
+    demoLabel: "Gas localization",
     demo: "gas", // shows the gas-source demo inside this project
     title: "Confined-space gas diffusion localization",
     dates: "Jul 2026 – now",
@@ -52,6 +53,7 @@ export const projects = [
   },
   {
     id: "paths",
+    demoLabel: "Path planning",
     demo: "paths", // shows the interactive path-planning demo inside this project
     title: "Benchmarking safety-oriented path planners",
     dates: "Dec 2025 – Apr 2026",
@@ -72,7 +74,11 @@ export const projects = [
     id: "amcraft",
     title: "AMCraft",
     dates: "Jun 2025 – now",
-    blurb: "A timed-exam platform for AMC math prep, used by 1,000+ people.",
+    blurb: "I built a practice platform for AMC math competitions with timed exams, automatic grading and typeset equations.",
+    metrics: [
+      { value: "1,000+", label: "Students" },
+      { value: "4,000+", label: "Practice problems" },
+    ],
     outcome: "Outcome: a reliable practice platform that has helped more than 1,000 students prepare for AMC exams.",
     bullets: [
       "Timed mock exams and automated grading that simulate real testing conditions; reached 1,000+ users.",
@@ -149,17 +155,15 @@ export const writeups = [
   {
     slug: "robot-dog",
     title: "Robot dog mapping and position tracking",
-    cover: "/media/robot-dog-mapping-poster.jpg",
+    cover: "/media/LIDAR Map Dog.jpg",
     summary: "LiDAR mapping and position data from a Unitree Go2.",
     dates: "2026",
     writeup: [
       "GTXR Robotics gave me a different way to ask the same question I had asked on an FRC field: how do I make a machine understand where it is? I learned to connect sensor data, position transmission, and physical movement into one chain of evidence. The work was still full of imperfect readings and debugging, but each map made the robot’s invisible understanding a little more visible.",
     ],
     media: [
-      { src: "/media/Robot Dog Moving.mp4", caption: "The Unitree Go2 in the lab." },
-      { src: "/media/robot-dog-mapping.mp4", caption: "The LiDAR map building as the dog moves (2x speed).", poster: "/media/robot-dog-mapping-poster.jpg" },
-      { src: "/media/robot-dog-room-map.png", caption: "Occupancy grid inside a 3D model of the room." },
       { src: "/media/LIDAR Map Dog.jpg", caption: "LiDAR point cloud from the Unitree Go2." },
+      { src: "/media/Robot Dog Moving.mp4", caption: "The Unitree Go2 in the lab." },
       { src: "/media/Position Trasmission Logs.mp4", caption: "Position data being transmitted from the dog." },
     ],
   },
