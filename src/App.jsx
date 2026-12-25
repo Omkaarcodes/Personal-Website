@@ -53,7 +53,7 @@ function ProjectPreview({ preview, metrics }) {
   const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   return (
     <div className="project-preview">
-      <img src={playing ? preview.animation : preview.still} alt={preview.alt} width="780" height="540" loading="lazy" />
+      <img src={playing ? preview.animation : preview.still} alt={preview.alt} width="1300" height="900" loading="lazy" />
       <div className="preview-footer">
         {metrics && (
           <dl className="project-metrics">
