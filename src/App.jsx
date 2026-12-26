@@ -235,8 +235,8 @@ function ProjectMedia({ items }) {
   );
 }
 
-// Leave enough room for the largest preview and the fixed navigation.
-const pinQuery = "(min-width: 960px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
+// Very short landscape viewports need normal document flow to reach all controls.
+const pinQuery = "(min-height: 480px)";
 
 // Measure the sticky range once per scroll frame, using the same endpoints for index jumps.
 function getWorkRange(root, panel) {
@@ -249,14 +249,26 @@ function getWorkRange(root, panel) {
 function Work({ theme }) {
   const section = useRef(null);
   const stage = useRef(null);
-  const [pinned, setPinned] = useState(() => window.matchMedia(pinQuery).matches);
+  const [fits, setFits] = useState(() => window.matchMedia(pinQuery).matches);
+  const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [optIn, setOptIn] = useState(false);
+  const pinned = fits && (!reduced || optIn);
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
     const query = window.matchMedia(pinQuery);
-    const sync = () => setPinned(query.matches);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setFits(query.matches);
+    const syncMotion = () => {
+      setReduced(motion.matches);
+      setOptIn(false);
+    };
     query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
+    motion.addEventListener("change", syncMotion);
+    return () => {
+      query.removeEventListener("change", sync);
+      motion.removeEventListener("change", syncMotion);
+    };
   }, []);
 
   useEffect(() => {
@@ -264,12 +276,25 @@ function Work({ theme }) {
     const root = section.current;
     const panel = stage.current;
     let frame;
+    let settle;
     function update() {
       frame = null;
       const { start, travel } = getWorkRange(root, panel);
       const progress = Math.min(1, Math.max(0, (window.scrollY - start) / travel));
       root.style.setProperty("--progress", progress);
-      setCurrent(Math.round(progress * (projects.length - 1)));
+      const position = progress * (projects.length - 1);
+      const nearest = Math.round(position);
+      setCurrent(nearest);
+
+      // Follow the scroll between slides, then finish on a readable project
+      // even if a wheel or trackpad stops halfway through a transition.
+      const index = Math.floor(position);
+      const fraction = Math.max(0, Math.min(1, (position - index - 0.18) / 0.64));
+      panel.style.setProperty("--slide", index + fraction);
+      clearTimeout(settle);
+      if (fraction > 0 && fraction < 1) {
+        settle = setTimeout(() => panel.style.setProperty("--slide", nearest), 140);
+      }
     }
     function schedule() {
       if (frame == null) frame = requestAnimationFrame(update);
@@ -280,6 +305,7 @@ function Work({ theme }) {
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      clearTimeout(settle);
       cancelAnimationFrame(frame);
     };
   }, [pinned]);
@@ -295,15 +321,20 @@ function Work({ theme }) {
       <div className="work-stage wrap" ref={stage}>
         <header className="work-head">
           <h2 id="work-title">What I’ve built.</h2>
+          {fits && reduced && (
+            <button className="work-motion" onClick={() => setOptIn(!optIn)}>
+              {optIn ? "Show list" : "Enable scroll animation"}
+            </button>
+          )}
           <a href="#media">Skip to archive ↓</a>
         </header>
         {pinned && (
           <nav className="work-index" aria-label="Selected projects">
             {projects.map((project, i) => (
-              <button key={project.id} aria-current={current === i ? "step" : undefined}
+              <button key={project.id} aria-label={project.title} aria-current={current === i ? "step" : undefined}
                 onClick={() => jump(i)}>
                 <span>{String(i + 1).padStart(2, "0")}</span>
-                {project.shortTitle || project.demoLabel || project.title}
+                <span className="index-name">{project.shortTitle || project.demoLabel || project.title}</span>
               </button>
             ))}
           </nav>
@@ -314,7 +345,7 @@ function Work({ theme }) {
             const active = !pinned || current === i;
             return (
               <article key={project.id} className="feature" inert={active ? undefined : ""}
-                data-position={active ? "current" : i < current ? "before" : "after"}>
+                style={{ "--index": i }}>
                 <div className="feature-copy">
                   <p className="kicker">{project.dates}</p>
                   <h3>{project.title}</h3>

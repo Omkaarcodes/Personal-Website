@@ -122,7 +122,10 @@ export default function GasLab({ theme, active = true }) {
         setReady(true);
       });
     }, { rootMargin: "500px" });
-    observer.observe(canvasRef.current);
+    // A translated preview is clipped until its slide enters the stage.
+    // Prepare it as the whole showcase approaches instead.
+    const canvas = canvasRef.current;
+    observer.observe(canvas.closest(".work-stage") ?? canvas);
     return () => {
       alive = false;
       observer.disconnect();
