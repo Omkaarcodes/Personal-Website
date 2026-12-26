@@ -1,11 +1,4 @@
-/*
-  All editable copy lives here. Facts come from your resume.
-
-  Optional fields on each project — hardPart, iteration, stayed — only render
-  when you fill them in. They are the most valuable parts of a write-up
-  and only you can write them: what was actually hard, what you changed
-  after something failed, and what you'd do differently.
-*/
+// Log dates are Git author dates. A file link opens the version in that commit.
 
 export const site = {
   name: "Omkaar Sampigeadi",
@@ -23,16 +16,55 @@ export const projects = [
     title: "Robot dog Reality API integration",
     dates: "2026",
     blurb: "I streamed position and LiDAR data from a Unitree Go2 into a 3D model of the lab so you can follow the robot as it moves.",
-    outcome: "Outcome: the dashboard shows the robot's position and LiDAR data inside a shared model of the lab.",
-    bullets: [
-      "Bridged the robot dog's ROS data into the Reality API server using rosbridge and WebSockets.",
-      "Streamed LiDAR point-cloud data to the dashboard for visualization.",
-    ],
     stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
     links: { github: "https://github.com/LilG0053/RealityAPIServer" },
-    hardPart: "",
-    iteration: "",
-    stayed: "",
+    outcome: "The dashboard can follow the Go2 through a 3D model of the lab while showing the LiDAR points it sees.",
+    sections: [
+      {
+        heading: "Keeping the map in step with the robot",
+        text: "A pose message gives me a position. A LiDAR scan gives me thousands of points. If I draw an older scan at the newest position, the room can appear to move as the dog walks. I paired each cloud with the position available when it arrived so the two could travel together.",
+      },
+      {
+        heading: "Which frame should go next?",
+        text: "My first working visualization refreshed at about five frames per second. I moved the work of decoding and packing scans to a worker thread so pose updates and heartbeats could continue. If several scans arrive while the worker is busy, the client keeps the newest one. That trades a complete recording for a more current view.",
+      },
+      {
+        heading: "Finding the robot in a known room",
+        text: "Streaming the robot’s reported position and independently locating it against the walls are separate problems. The later prototype searches for a convincing match against the room outline, then uses the robot’s motion to track that estimate. I still need to validate that revision on the dog.",
+      },
+    ],
+    log: [
+      {
+        date: "2026-10-22",
+        commit: "fd5d66abaec0f4f9b4a07d2afab7a0fd99cd0a75",
+        title: "Get the dashboard reading again",
+        detail: "Fixed a mismatch between the Protobuf messages the dashboard requested and the server’s responses. Added debugging output to trace the exchange.",
+      },
+      {
+        date: "2026-10-23",
+        commit: "888d255c4c0e44994e89b52bae27b3789eef3baf",
+        title: "Establish a baseline",
+        detail: "Got the point cloud on screen and recorded the roughly 5 Hz refresh rate.",
+      },
+      {
+        date: "2026-10-30",
+        commit: "64dfcba0c2c9b902b0a7b7f211a20b286c5bc6f8",
+        title: "Keep slow scans out of the queue",
+        detail: "Moved scan processing off the event loop and let incoming clouds replace an older waiting cloud.",
+      },
+      {
+        date: "2026-11-22",
+        commit: "ce1223fc77d26c0599f5e52cdc0bfb9c7c97b46b",
+        title: "Separate the dog’s map",
+        detail: "Added a dedicated occupancy grid to track which parts of the room the Go2 observed.",
+      },
+      {
+        date: "2026-11-28",
+        commit: "c9b430ae548f69dde2de8877b92cadd824547e95",
+        title: "Prototype a second localization pass",
+        detail: "Combined a room-wide search with Monte Carlo tracking on the robot-dog branch. Hardware validation remained open.",
+      },
+    ],
   },
   {
     id: "gas",
@@ -40,17 +72,56 @@ export const projects = [
     demo: "gas", // shows the gas-source demo inside this project
     title: "Confined-space gas diffusion localization",
     dates: "Jul 2026 – now",
-    blurb: "A C++ PDE solver, Bayesian source localization, and planned sensor sweeps.",
-    outcome: "Outcome: a simulation pipeline that can estimate a hidden gas source and plan sensor measurements toward it.",
-    bullets: [
-      "Built a C++ finite-difference PDE solver for time-evolving gas concentration fields in confined spaces.",
-      "Coupled it with a Bayesian source-localization pipeline and A*-based informative path planning that guides sensor sweeps toward the emission source.",
-    ],
-    stack: ["C++", "Finite-difference PDEs", "Bayesian inference", "A*"],
+    blurb: "Five simulated sensors feed a Bayesian estimate of a leak’s location. A* plots a route through the house to that estimate.",
+    stack: ["C++", "Python", "Finite-difference PDEs", "Bayesian inference", "A*"],
     links: { github: "https://github.com/Omkaarcodes/Bayesian-plume-tracking" },
-    hardPart: "",
-    iteration: "",
-    stayed: "",
+    outcome: "The prototype turns five noisy sensor streams into a map of likely leak locations and plots a route to its highest peak.",
+    sections: [
+      {
+        heading: "Can a sensor tell which room the leak is in?",
+        text: "I put a simulated leak in a kitchen and placed one sensor in each of four rooms and a fifth in the hallway. Two sensors can be close on a floor plan yet respond at very different times if the gas has to travel through a doorway.",
+      },
+      {
+        heading: "Checking the physics first",
+        text: "I built a 50 × 50 grid in C++. At each step, an open cell exchanges gas with its neighbors. Walls block that exchange. With a constant source in a sealed house, the total amount of gas should grow at a steady rate. Tracking that total gave me a check on how the solver handled walls.",
+      },
+      {
+        heading: "Where the estimate can go wrong",
+        text: "The Python filter scores every open cell against the readings. When one sensor dominates, several locations at the same distance can explain its reading. The filter’s distance model also ignores walls. A* respects the walls on the way to the most likely cell, so a valid route can still lead to the wrong room.",
+      },
+    ],
+    log: [
+      {
+        date: "2026-08-11",
+        commit: "66d78db828def831c791ee98ec70fbd4787793da",
+        title: "Start with two rooms",
+        detail: "Built a small layout to isolate the effect of a wall and its opening.",
+      },
+      {
+        date: "2026-08-11",
+        commit: "8f97e511c0e5d85b3af1b757d550ec165c6343ad",
+        title: "Step the diffusion field forward",
+        detail: "Implemented the finite-difference update to propagate concentration over time.",
+      },
+      {
+        date: "2026-08-11",
+        commit: "371c4860446d7cb4fd40f2522c4057baa7177ed4",
+        title: "Make the spread visible",
+        detail: "Expanded the layout and added a visualizer to watch the plume move through the house.",
+      },
+      {
+        date: "2026-08-13",
+        commit: "fe23c303fe62e88a566d6ca8f9452d844a8b2eb1",
+        title: "Connect estimation to routing",
+        detail: "Added the Bayesian estimate and an initial A* route to the most likely source cell.",
+      },
+      {
+        date: "2026-08-25",
+        commit: "2c3d019880c323d0a41f5173c35f65390ba388ec",
+        title: "Account for repeated evidence",
+        detail: "The August snapshot uses every fifteenth time step because adjacent readings are correlated. The plots track uncertainty alongside the estimated location.",
+      },
+    ],
   },
   {
     id: "paths",
@@ -58,18 +129,47 @@ export const projects = [
     demo: "paths", // shows the interactive path-planning demo inside this project
     title: "Benchmarking safety-oriented path planners",
     dates: "Dec 2025 – Apr 2026",
-    blurb: "4,081 simulation trials comparing probabilistic-FOAM planners against A* and RRT.",
-    outcome: "Outcome: FOAM planners maintained comparable success and runtime while producing safer, higher-clearance routes.",
-    bullets: [
-      "Found a statistically significant obstacle-clearance advantage for FOAM algorithms (Mann-Whitney U, p < 0.001) with no cost to success rate or runtime, using chi-squared tests and two-way ANOVA.",
-      "Ran 4,081 trials in a randomized-block design across 2D environments, using PathBench, an open-source pathfinding simulator.",
-      "Implemented 4 Probabilistic FOAM variants (PFM, GBPF, RBPF, HPF), which sample and evaluate candidate paths to favor routes with greater obstacle clearance, across 5 custom urban occupancy-grid maps; automated trial execution with a Bash/PowerShell pipeline.",
-    ],
+    blurb: "I compared four FOAM variants with nine other planners across 4,081 simulated runs to see how much space they left around obstacles.",
     stack: ["Python", "NumPy", "Matplotlib", "Bash", "PowerShell"],
     links: { paper: "", github: "https://github.com/Omkaarcodes/PathBench-FOAM-Benchmark" },
-    hardPart: "",
-    iteration: "",
-    stayed: "",
+    outcome: "Across 2,963 successful runs, median obstacle clearance was 1.810 for FOAM and 1.558 for the other planners.",
+    sections: [
+      {
+        heading: "Two routes can both succeed",
+        text: "A planner can reach the goal by skimming a wall or by leaving room for a steering error. I wanted to measure that difference. I compared four Probabilistic FOAM variants with nine other planners, including A* and RRT, on urban and non-urban maps in PathBench.",
+      },
+      {
+        heading: "What changes between planners?",
+        text: "FOAM represents open space with overlapping circles. I compared a baseline expansion strategy with three ways to choose where to expand next. One favors the goal, one favors wider circles, and one uses a heuristic to guide the search. The five custom urban maps included an open park and a crowded T-intersection.",
+      },
+      {
+        heading: "Reading the results",
+        text: "I counted all 4,081 attempts when looking at success. For clearance, I compared the 947 completed FOAM runs with the 2,016 completed runs from the other planners. The difference was statistically significant (Mann–Whitney U, p < 0.001). The study did not detect a significant group difference in success rate or runtime. Clearance is a proxy for safety in simulation. It does not establish how a vehicle would behave on a road.",
+      },
+    ],
+    logNote: "I ran the study from December 2025 through April 2026. The dates below refer to the August release of the simulator, data and analysis.",
+    log: [
+      {
+        date: "2026-08-12",
+        commit: "054f1c07aafc8864a6bda11547c1c8efee32b0ea",
+        file: "run_all_benchmarks.ps1",
+        title: "Publish the benchmark runner",
+        detail: "The PowerShell runner works through map and planner pairs, sets a seed, and saves checkpoints so a long batch can be inspected along the way.",
+      },
+      {
+        date: "2026-08-12",
+        commit: "054f1c07aafc8864a6bda11547c1c8efee32b0ea",
+        file: "data/research_results/raw_runs.csv",
+        title: "Publish the trial records",
+        detail: "The CSV preserves the map, start and goal, planner, completion flag, runtime and clearance for each trial. Some failed runs still have clearance values, so the completion flag matters.",
+      },
+      {
+        date: "2026-08-12",
+        commit: "3ac70e85cb4fc6ddf9e9ad7392ab098eda956f13",
+        title: "Document the comparison",
+        detail: "Recorded the group definitions, urban layouts and statistical tests in the project README.",
+      },
+    ],
   },
   {
     id: "amcraft",
@@ -85,17 +185,55 @@ export const projects = [
       { value: "1,000+", label: "Students" },
       { value: "4,000+", label: "Practice problems" },
     ],
-    outcome: "Outcome: a reliable practice platform that has helped more than 1,000 students prepare for AMC exams.",
-    bullets: [
-      "Timed mock exams and automated grading that simulate real testing conditions; reached 1,000+ users.",
-      "Structured a database of 4,000+ competition problems in Supabase, with Firebase handling authentication and hosting.",
-      "Cleaned the dataset with Pandas, then wrote a Python/regex pipeline that normalizes LaTeX into KaTeX-compatible formats so problems render reliably.",
-    ],
     stack: ["React", "Tailwind CSS", "Firebase", "Supabase", "Python", "Pandas"],
     links: { live: "https://amcpreparation-webapp.firebaseapp.com/", github: "https://github.com/Omkaarcodes/AMCPreparation_Web-App" },
-    hardPart: "",
-    iteration: "",
-    stayed: "",
+    outcome: "More than 1,000 students have used AMCraft to practice with a bank of over 4,000 problems.",
+    sections: [
+      {
+        heading: "From a timed attempt to a second try",
+        text: "I wanted a student who missed a question during a mock exam to be able to find it again, explain the mistake and practice that topic. That meant connecting the exam screen, error journal, bookmarks and analytics around the same problems.",
+      },
+      {
+        heading: "Getting the math onto the page",
+        text: "A broken fraction can change the question a student thinks they’re answering. I used Pandas and Python regular expressions to clean the imported LaTeX, then rendered the expressions with KaTeX. Supabase holds the problem bank, and Firebase handles sign-in and hosting.",
+      },
+      {
+        heading: "Keeping comparisons independent",
+        text: "Adding a second chart exposed a problem with how the dashboard selected its data. Changing one view could affect the other. I gave the second chart its own data selection so a student can keep a topic overview visible while exploring difficulty or time in the other chart.",
+      },
+    ],
+    log: [
+      {
+        date: "2025-08-05",
+        commit: "77a2637ae23dcfa17ad8f84997d53d63b23eca0e",
+        title: "Typeset practice questions",
+        detail: "Integrated KaTeX into the problem explorer so students could read formatted math.",
+      },
+      {
+        date: "2025-08-14",
+        commit: "9b04ee879689f74d3307eaf61f50b5138835b05c",
+        title: "Review missed questions",
+        detail: "Added an error journal to the mock exam flow, including categories for mistakes and a custom option.",
+      },
+      {
+        date: "2025-08-31",
+        commit: "5da283c90a08446e0c6e0dc914b040fb9c156e0d",
+        title: "Save problems for later",
+        detail: "Added bookmarking to practice and the problem explorer so students could build a review list.",
+      },
+      {
+        date: "2025-09-01",
+        commit: "68a6c2b68e2d5fe93e567fabda15a275bf095ea0",
+        title: "Compare problem sources",
+        detail: "Added a source breakdown to the analytics page. The two charts still needed to work independently.",
+      },
+      {
+        date: "2025-09-01",
+        commit: "e61aaca3338fd1d185bdd3a5779002550315c0e7",
+        title: "Separate the chart controls",
+        detail: "Changed the second chart to build its series from its own selected view.",
+      },
+    ],
   },
 ];
 
