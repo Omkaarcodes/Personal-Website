@@ -16,24 +16,60 @@ export const projects = [
     title: "Robot dog Reality API integration",
     dates: "2026",
     blurb: "I streamed position and LiDAR data from a Unitree Go2 into a 3D model of the lab so you can follow the robot as it moves.",
-    stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
+    stack: ["Python", "ROS 2", "WebSockets", "Protobuf"],
     links: { github: "https://github.com/LilG0053/RealityAPIServer" },
-    outcome: "The dashboard can follow the Go2 through a 3D model of the lab while showing the LiDAR points it sees.",
+    outcome: "I got live pose and LiDAR data into the lab dashboard. The first working point cloud refreshed at about 5 Hz.",
+    introduction: "I could watch the Unitree Go2 walk across the lab. I wanted someone looking at the Reality API dashboard to be able to follow the same walk and see the walls the robot was sensing. That gave me two jobs at GTXR Robotics. First I had to get the robot’s data into a shared 3D room. Then I had to work out where the robot’s own map fit inside that room.",
+    revision: "c59271bd50a0a2cfd92538d18b1a5b5e0276cc30",
     sections: [
       {
-        heading: "Keeping the map in step with the robot",
-        text: "A pose message gives me a position. A LiDAR scan gives me thousands of points. If I draw an older scan at the newest position, the room can appear to move as the dog walks. I paired each cloud with the position available when it arrived so the two could travel together.",
+        heading: "Getting one position across the wire",
+        paragraphs: [
+          "I started on October 15 with both ends of the connection. I updated the dog client to send messages and the server to accept requests from a new kind of device. A few days later I separated the dog-specific code so I could keep changing the client while the rest of the team worked on the shared server.",
+          "The first useful checkpoint was a position update without a scan. A position and orientation together describe the robot’s pose. Sending just that pose let me check whether the dashboard could move the robot before introducing thousands of LiDAR points. On October 22, a dashboard request exposed a mismatch in the Protobuf messages. I fixed the mismatch and added debugging output so I could trace a request across the connection.",
+        ],
+        file: "realityapi.proto",
       },
       {
-        heading: "Which frame should go next?",
-        text: "My first working visualization refreshed at about five frames per second. I moved the work of decoding and packing scans to a worker thread so pose updates and heartbeats could continue. If several scans arrive while the worker is busy, the client keeps the newest one. That trades a complete recording for a more current view.",
+        heading: "A moving robot and a slow picture",
+        paragraphs: [
+          "On October 23, I could see the point cloud on the dashboard. It refreshed at about five frames per second. At that rate, a scan can be a fifth of a second old by the time the next one arrives. If the dog turns in that interval, drawing the old points against its new heading can make a stationary wall appear to move.",
+          "In the October 30 revision, I gave poses and clouds separate places to wait. A burst of position updates could no longer crowd out a scan. Each cloud carried the latest pose available when it arrived. I moved the work of decoding and packing points to a worker thread, which left the client free to send heartbeats and positions. While that worker was busy, a newer cloud could replace a waiting one. For a live display, I preferred losing an intermediate frame to watching a growing backlog.",
+        ],
+        file: "clients/robot-dog/dog_client.py",
       },
       {
-        heading: "Finding the robot in a known room",
-        text: "Streaming the robot’s reported position and independently locating it against the walls are separate problems. The later prototype searches for a convincing match against the room outline, then uses the robot’s motion to track that estimate. I still need to validate that revision on the dog.",
+        heading: "Giving every point the same axes",
+        paragraphs: [
+          "The ROS 2 client subscribes to pose and point-cloud messages. I kept the conversion into server coordinates in a separate protocol module. That distinction matters when debugging a turn. If the dog rotates correctly but its scan swings the wrong way, I can compare how the two messages were converted before looking at the map.",
+          "I also had to keep the browser’s generated message definitions in sync with the server. In early November I regenerated the JavaScript and TypeScript bindings. The team merged the dog integration on November 8. That milestone gave us a working way to display the data, even though the robot still measured motion relative to its own starting point.",
+        ],
+        file: "clients/robot-dog/dog_protocol.py",
+      },
+      {
+        heading: "Locating the starting point",
+        paragraphs: [
+          "The next question was harder. If the dog says it moved two meters forward, which two meters of the lab did it cross? I worked on scan alignment in mid-November. The server takes a horizontal slice through the 3D cloud near the dog’s height. That leaves a ring of points that can be compared with a floor plan.",
+          "On November 22 I added a separate occupancy grid for the dog. It shows where the aligned scans put walls and open space. Keeping that display separate prevents the localization routine from using its own drawing as independent evidence that it has the right answer.",
+        ],
+        file: "map/device/dog.py",
+      },
+      {
+        heading: "What the November revision could check",
+        paragraphs: [
+          "The November 24 and 28 revisions split localization into a room-wide search and local tracking. The first uses branch and bound to rule out regions that cannot produce a good match against the walls. Once it has an unambiguous placement, a Monte Carlo tracker follows a set of possible poses as the dog moves. This matters in a room where two stretches of wall can look almost identical from a single scan.",
+          "The test suite covers coordinate conversion, a pose arriving by itself, and whether repeating the same scan keeps it in place. The November 28 revision was marked pending testing. I can show the live data connection and the mapping work below. The remaining question is how consistently that revision finds the right starting pose on the physical Go2.",
+        ],
+        file: "testing/test_dog.py",
       },
     ],
     log: [
+      {
+        date: "2026-10-15",
+        commit: "9368baf5e703deb31b0a77362fe2209313fd6700",
+        title: "Connect the Go2 client",
+        detail: "Started adapting the client to send the dog’s position to the Reality API server.",
+      },
       {
         date: "2026-10-22",
         commit: "fd5d66abaec0f4f9b4a07d2afab7a0fd99cd0a75",
@@ -53,16 +89,28 @@ export const projects = [
         detail: "Moved scan processing off the event loop and let incoming clouds replace an older waiting cloud.",
       },
       {
+        date: "2026-11-08",
+        commit: "395ec862c097060f291e052258932835556442f3",
+        title: "Merge the dog integration",
+        detail: "The team merged the robot-dog branch into the shared server. The next round of work focused on scan alignment.",
+      },
+      {
         date: "2026-11-22",
         commit: "ce1223fc77d26c0599f5e52cdc0bfb9c7c97b46b",
         title: "Separate the dog’s map",
         detail: "Added a dedicated occupancy grid to track which parts of the room the Go2 observed.",
       },
       {
+        date: "2026-11-24",
+        commit: "3205c889250ff5aa3df97ace406cf61a50ff1f62",
+        title: "Match the scan to the room",
+        detail: "Worked on finding the dog’s position against the known floor plan.",
+      },
+      {
         date: "2026-11-28",
         commit: "c9b430ae548f69dde2de8877b92cadd824547e95",
         title: "Prototype a second localization pass",
-        detail: "Combined a room-wide search with Monte Carlo tracking on the robot-dog branch. Hardware validation remained open.",
+        detail: "Combined a room-wide search with Monte Carlo tracking. The commit marks testing as pending. The two later merges that day record no hardware results.",
       },
     ],
   },
@@ -76,18 +124,49 @@ export const projects = [
     stack: ["C++", "Python", "Finite-difference PDEs", "Bayesian inference", "A*"],
     links: { github: "https://github.com/Omkaarcodes/Bayesian-plume-tracking" },
     outcome: "The prototype turns five noisy sensor streams into a map of likely leak locations and plots a route to its highest peak.",
+    introduction: "Imagine a leak in a kitchen and a sensor on the other side of the wall. On a floor plan the two might be a meter apart. To reach the sensor, the gas has to travel out through a doorway, along the hall and back into the next room. I built a simulation to see how much five sensors could tell me about the source when the layout gets in the way.",
+    revision: "2c3d019880c323d0a41f5173c35f65390ba388ec",
     sections: [
       {
-        heading: "Can a sensor tell which room the leak is in?",
-        text: "I put a simulated leak in a kitchen and placed one sensor in each of four rooms and a fifth in the hallway. Two sensors can be close on a floor plan yet respond at very different times if the gas has to travel through a doorway.",
+        heading: "Starting with a wall and a doorway",
+        paragraphs: [
+          "I started in C++ with a grid and a two-room layout. On August 11 I added the rule that moves concentration between cells. Each open cell looks at the four cells next to it. A difference in concentration drives diffusion. I read every value from the old grid and wrote the next state into a second grid so the order of the updates wouldn’t give the gas a preferred direction.",
+          "The interesting case was a cell beside a wall. If I treated the wall as a neighbor with zero concentration, gas would disappear into it. Instead, the wall returns the current cell’s own value. The difference across that boundary is zero. With a constant source in a sealed house, the total amount of gas should rise at a steady rate. That gave me a way to check the solver before trusting the pictures.",
+        ],
+        file: "diffusion.cpp",
       },
       {
-        heading: "Checking the physics first",
-        text: "I built a 50 × 50 grid in C++. At each step, an open cell exchanges gas with its neighbors. Walls block that exchange. With a constant source in a sealed house, the total amount of gas should grow at a steady rate. Tracking that total gave me a check on how the solver handled walls.",
+        heading: "Building a house I could measure",
+        paragraphs: [
+          "I expanded the grid to a four-room house with a central hallway. The simulator uses 50 rows and 50 columns. I put the source in the kitchen, a sensor in the far corner of that room, one sensor in each of the other rooms and one in the hall. I added random noise to the measurements so a tiny signal would be hard to distinguish from background variation.",
+          "The visualizer made the delay obvious. I could watch concentration build near the kitchen while distant sensors still showed little more than noise. I kept the full concentration snapshots separate from the sensor readings. That way I could inspect what actually happened without handing the estimator the answer.",
+        ],
+        file: "visualizer.py",
       },
       {
-        heading: "Where the estimate can go wrong",
-        text: "The Python filter scores every open cell against the readings. When one sensor dominates, several locations at the same distance can explain its reading. The filter’s distance model also ignores walls. A* respects the walls on the way to the most likely cell, so a valid route can still lead to the wrong room.",
+        heading: "Working backward from five readings",
+        paragraphs: [
+          "On August 13 I wrote the first Python version of the estimator. I treated every open cell as a possible source. For each candidate I predicted what the sensors should read, gave more weight to locations that better explained the readings, and rescaled all the weights to add up to one. The result was a probability map I could update as the simulation advanced.",
+          "Two readings a moment apart contain much of the same information. Counting every one as fresh evidence could make the map look precise too early. I used every fifteenth time step and plotted entropy, a measure of how spread out the possibilities were. A falling curve told me the filter was narrowing its choices. It couldn’t tell me whether the winning cell was correct.",
+        ],
+        file: "bayesian_belief.py",
+      },
+      {
+        heading: "Sending a route to the best guess",
+        paragraphs: [
+          "I passed the most likely cell to A*. The planner starts at the front door and moves one grid square at a time through open space. I plotted the estimated destination and the true source with different markers. That makes two kinds of failure easy to separate. A route can navigate every doorway correctly and still end in the wrong room.",
+          "The difference comes back to the kitchen wall. The planner knows where the openings are. The filter’s prediction uses straight-line distance. If only one sensor has a strong signal, several points along an arc can explain it almost equally well.",
+        ],
+        file: "path-planning.py",
+        sourceRevision: "fe23c303fe62e88a566d6ca8f9452d844a8b2eb1",
+      },
+      {
+        heading: "What the calibration changed",
+        paragraphs: [
+          "In the August 25 revision I fitted the signal strength and decay distance to the logged readings. I let the predicted signal grow with time because the source keeps adding gas to the house. The fit also gives a second estimate of the source position to compare with the peak of the probability map.",
+          "The calibration work left an integration issue. The routing script still calls the earlier filter functions after a rename. The August 13 prototype shows the original handoff. Before comparing the calibrated version against it, I’d reconnect those functions and replay the same sensor log. That would isolate the effect of calibration from changes in the simulated noise.",
+        ],
+        file: "bayesian_belief.py",
       },
     ],
     log: [
@@ -133,18 +212,48 @@ export const projects = [
     stack: ["Python", "NumPy", "Matplotlib", "Bash", "PowerShell"],
     links: { paper: "", github: "https://github.com/Omkaarcodes/PathBench-FOAM-Benchmark" },
     outcome: "Across 2,963 successful runs, median obstacle clearance was 1.810 for FOAM and 1.558 for the other planners.",
+    introduction: "I wanted to take on a path-planning project. I started with a question I could answer by looking at two routes on the same map. If both planners reach the destination, how do I decide which route I’d rather give a robot? One might cut close to every corner. The other might leave the robot room to drift a little before it hits anything.",
+    revision: "3ac70e85cb4fc6ddf9e9ad7392ab098eda956f13",
     sections: [
       {
-        heading: "Two routes can both succeed",
-        text: "A planner can reach the goal by skimming a wall or by leaving room for a steering error. I wanted to measure that difference. I compared four Probabilistic FOAM variants with nine other planners, including A* and RRT, on urban and non-urban maps in PathBench.",
+        heading: "Turning that question into an experiment",
+        paragraphs: [
+          "I used PathBench so I could put different algorithms on the same maps and collect their routes in one format. A* gave me a familiar grid search. RRT gave me a planner that samples points and grows a tree toward them. I wanted to see what would change if the planner explicitly represented how much open space surrounded each point.",
+          "That led me to Probabilistic FOAM. Picture a circle centered on the start. Its radius depends on the distance to the nearest obstacle. Pick a point on that circle, work out how much room is around it and grow another circle. Keep track of which circle each new one came from. When the search reaches the goal, those links give you a route back to the start.",
+        ],
+        file: "src/algorithms/classic/sample_based/probabilistic_foam_pfm.py",
       },
       {
-        heading: "What changes between planners?",
-        text: "FOAM represents open space with overlapping circles. I compared a baseline expansion strategy with three ways to choose where to expand next. One favors the goal, one favors wider circles, and one uses a heuristic to guide the search. The five custom urban maps included an open park and a crowded T-intersection.",
+        heading: "Four ways to choose the next circle",
+        paragraphs: [
+          "I implemented four variations in PathBench’s sampling-based planner directory. The baseline, PFM, expands one generation of circles at a time. That explores multiple directions, including some that lead away from the destination. The goal-biased version, GBPF, occasionally aims directly toward the goal.",
+          "The radius-biased version, RBPF, gives a larger circle a greater chance of being picked for expansion. A wide hallway therefore attracts more of the search. The heuristic version, HPF, keeps a priority queue of candidates so it can account for the cost of the route so far and the distance still to go. A narrow doorway is an interesting test for all four. The widest available space may lead nowhere, and the small opening may be the only way through.",
+        ],
+        file: "src/algorithms/classic/sample_based/probabilistic_foam_hpf.py",
       },
       {
-        heading: "Reading the results",
-        text: "I counted all 4,081 attempts when looking at success. For clearance, I compared the 947 completed FOAM runs with the 2,016 completed runs from the other planners. The difference was statistically significant (Mann–Whitney U, p < 0.001). The study did not detect a significant group difference in success rate or runtime. Clearance is a proxy for safety in simulation. It does not establish how a vehicle would behave on a road.",
+        heading: "Making the comparison repeatable",
+        paragraphs: [
+          "I added five urban layouts, including a parking lot, a city park and a T-intersection. I kept the existing non-urban maps in the study. The final data covers 21 maps and 13 planners. I used the map and trial as a way to compare different approaches to the same start and goal.",
+          "I automated the batches in PowerShell. The runner passes a seed to PathBench, sets a time limit for each planner and map pair, and periodically backs up the accumulated rows. The file keeps the start, goal, completion flag, runtime and route measurements together. Those fields mattered when I went back to see why a run looked unusual.",
+        ],
+        file: "run_all_benchmarks.ps1",
+      },
+      {
+        heading: "A failed route can still have a clearance score",
+        paragraphs: [
+          "Take the first recorded Urban City Grid trial from (11, 16) to (8, 2). A* and the goal-biased FOAM planner both reached the destination with almost the same clearance. Three other FOAM variants in that set stopped short. Each still had a numerical clearance value. Counting those values as completed routes would have changed the comparison.",
+          "I kept all 4,081 attempts for the success question. For the route comparison I filtered on reaching the goal. That left 947 FOAM routes and 2,016 routes from the other planners. For each recorded position, PathBench finds the nearest obstacle and averages those distances along the route. A single tight squeeze can get lost in that average.",
+        ],
+        file: "src/algorithms/basic_testing.py",
+      },
+      {
+        heading: "What I could conclude",
+        paragraphs: [
+          "The median of those route averages was 1.810 grid units for FOAM and 1.558 for the other planners. The clearance difference was statistically significant in the group comparison (Mann–Whitney U, p < 0.001). The success-rate and runtime tests did not detect a significant group difference. That leaves open the possibility of smaller differences or tradeoffs on a particular map.",
+          "The strongest result I can defend is about the space around completed routes in these simulations. For a physical robot I’d also want the tightest point along each route and the width of the robot itself. A path with plenty of space on average can still fail at one doorway.",
+        ],
+        file: "README.md",
       },
     ],
     logNote: "I ran the study from December 2025 through April 2026. The dates below refer to the August release of the simulator, data and analysis.",
@@ -188,21 +297,78 @@ export const projects = [
     stack: ["React", "Tailwind CSS", "Firebase", "Supabase", "Python", "Pandas"],
     links: { live: "https://amcpreparation-webapp.firebaseapp.com/", github: "https://github.com/Omkaarcodes/AMCPreparation_Web-App" },
     outcome: "More than 1,000 students have used AMCraft to practice with a bank of over 4,000 problems.",
+    introduction: "I wanted to build the practice tool I would have liked while preparing for the AMC. After the clock stopped, I wanted to find a missed question again, figure out why I missed it and practice the same idea later. I built AMCraft around that sequence, starting with a single question a visitor could try on the landing page.",
+    revision: "45c45a14633727e6c05f5ee6d382ddbc2775a51a",
     sections: [
       {
-        heading: "From a timed attempt to a second try",
-        text: "I wanted a student who missed a question during a mock exam to be able to find it again, explain the mistake and practice that topic. That meant connecting the exam screen, error journal, bookmarks and analytics around the same problems.",
+        heading: "Getting the first question on screen",
+        paragraphs: [
+          "In July 2025 I set up React, TypeScript and Vite. My first interactive demo lived on the landing page, before I had a student dashboard. I could work on the sequence of choosing an answer, asking for a hint and reading the explanation without requiring anyone to create an account.",
+          "Even getting that page to render took a few attempts. On July 11 I tried changing the React entry point while working through the Vite and Tailwind setup. I got the page running locally that day and tested a Firebase Hosting deployment the next day. Then I reorganized the components so the login forms, menus and practice screens could share the same controls.",
+        ],
+        file: "client/src/components/ui/InteractiveDemo.tsx",
       },
       {
-        heading: "Getting the math onto the page",
-        text: "A broken fraction can change the question a student thinks they’re answering. I used Pandas and Python regular expressions to clean the imported LaTeX, then rendered the expressions with KaTeX. Supabase holds the problem bank, and Firebase handles sign-in and hosting.",
+        heading: "Giving a student somewhere to return",
+        paragraphs: [
+          "I added sign-in and sign-up pages, connected Firebase Authentication and worked through email verification, resending the verification message and password recovery. Once students could return to the same account, the dashboard needed to remember what they had actually done.",
+          "The routes in App.tsx show how the app grew. The public demo stays open to visitors. The dashboard, mock exams, saved problems, error journal and analytics sit behind a sign-in check. They share the same progress and problem history, so a question answered on one page can appear in a chart on another.",
+        ],
+        file: "App.tsx",
       },
       {
-        heading: "Keeping comparisons independent",
-        text: "Adding a second chart exposed a problem with how the dashboard selected its data. Changing one view could affect the other. I gave the second chart its own data selection so a student can keep a topic overview visible while exploring difficulty or time in the other chart.",
+        heading: "Turning a dataset into practice questions",
+        paragraphs: [
+          "The data work lives in a separate repository. I wrote a Python tool that reads problem sections and solutions from the Art of Problem Solving wiki. In the dataset notebook I removed duplicate problem IDs and filtered out NuminaMath entries that lacked an answer or solution. I also excluded proofs from that automatically graded set. A text comparison can’t judge a proof.",
+          "Combining sources meant giving their columns consistent names and keeping track of where each problem came from. Then I had to get the notation right. A fraction with the wrong grouping can turn into a different question. I cleaned the LaTeX with Python and added KaTeX to the problem explorer in August so I could display the math in the browser.",
+        ],
+        file: "AMC_Dataset.ipynb",
+        source: "https://github.com/Omkaarcodes/AMCraft_DataFiltration/blob/3313fa99148a9feea0138c6ac6cc544ba0963e51/AMC_Dataset.ipynb",
+      },
+      {
+        heading: "What happens when the clock stops",
+        paragraphs: [
+          "I built the exam setup around the contests. Picking AMC 10 or AMC 12 sets 25 questions and 75 minutes. Choosing AIME switches to 15 questions and 180 minutes. During the exam, answers are tied to problem IDs so the submission code can match each response with its question.",
+          "On submission the app normalizes the student’s answer and the stored answer, compares them and records each attempt. One detail matters when reading the analytics. This version divides the elapsed exam time by the number of questions. That gives an average pace for the exam. It can’t tell a student which particular problem took ten minutes.",
+        ],
+        file: "client/src/pages/Dashboard/Practice.tsx",
+      },
+      {
+        heading: "Building the review loop",
+        paragraphs: [
+          "In mid-August I added the error journal to the mock exam flow. A student could record whether they misunderstood a concept, ran out of time or had another reason for missing a question. Later that month I added bookmarks. The distinction matters because a student might solve a question correctly and still want to revisit a clever solution.",
+          "I moved XP and problem tracking into shared React contexts. The problem manager handles loading and saving statistics, while the XP code keeps track of changes waiting to be saved. That gave the dashboard, exam page and analytics a common record to work from.",
+        ],
+        file: "client/src/components/ProblemManager.ts",
+      },
+      {
+        heading: "Two charts, two different questions",
+        paragraphs: [
+          "By September I could group attempts by source as well as by topic. I ran into a problem when two charts on the analytics page were tied together. A student looking at the topic overview should be able to change the second chart to a difficulty breakdown without losing the first view.",
+          "I separated the second chart’s selection and the code that builds its data. Now a student can compare those views, filter the saved library to a subject like geometry and open a problem again. That last step is the reason I wanted the analytics in the first place.",
+        ],
+        file: "client/src/pages/ProblemAnalyticsPage.tsx",
       },
     ],
     log: [
+      {
+        date: "2025-07-11",
+        commit: "6535d9a84c2308b6b98b234cebf202e2fa1c4fad",
+        title: "Render the landing page locally",
+        detail: "Got the page running in Vite after working through the Tailwind setup.",
+      },
+      {
+        date: "2025-07-12",
+        commit: "7d2d043b5a59d8a4b4573bc516ae05d768c189c1",
+        title: "Test a hosted build",
+        detail: "Verified the landing page on Firebase Hosting.",
+      },
+      {
+        date: "2025-07-14",
+        commit: "ddbcafc9d3406109e990e194ba0196e49af062cf",
+        title: "Verify student accounts",
+        detail: "Connected email verification to the Firebase sign-up flow.",
+      },
       {
         date: "2025-08-05",
         commit: "77a2637ae23dcfa17ad8f84997d53d63b23eca0e",
@@ -214,6 +380,12 @@ export const projects = [
         commit: "9b04ee879689f74d3307eaf61f50b5138835b05c",
         title: "Review missed questions",
         detail: "Added an error journal to the mock exam flow, including categories for mistakes and a custom option.",
+      },
+      {
+        date: "2025-08-17",
+        commit: "540d159d4798080ab4f49ed9f8bf9e05e1c75e9c",
+        title: "Share XP across pages",
+        detail: "Moved XP tracking into a React context that different screens could read.",
       },
       {
         date: "2025-08-31",
@@ -302,9 +474,6 @@ export const writeups = [
     cover: "/media/LIDAR Map Dog.jpg",
     summary: "LiDAR mapping and position data from a Unitree Go2.",
     dates: "2026",
-    writeup: [
-      "GTXR Robotics gave me a different way to ask the same question I had asked on an FRC field: how do I make a machine understand where it is? I learned to connect sensor data, position transmission, and physical movement into one chain of evidence. The work was still full of imperfect readings and debugging, but each map made the robot’s invisible understanding a little more visible.",
-    ],
     media: [
       { src: "/media/LIDAR Map Dog.jpg", caption: "LiDAR point cloud from the Unitree Go2." },
       { src: "/media/Robot Dog Moving.mp4", caption: "The Unitree Go2 in the lab." },

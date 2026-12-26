@@ -407,7 +407,21 @@ body:has(.simulation dialog[open]) { overflow: hidden; }
 @media (max-width: 540px) { .story-grid { grid-template-columns: 1fr; gap: 32px; } }
 .back-link { display: inline-block; margin-bottom: 20px; color: var(--muted); }
 .writeup h1 { margin: 6px 0 16px; font-size: clamp(26px, 5vw, 40px); }
-.writeup:has(.dev-log) { max-width: 860px; }
+.writeup .journey-intro { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.6; color: var(--ink); }
+.journey { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 8%; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 40px; }
+.journey-body { grid-area: 1 / 1; max-width: 70ch; }
+.journey-index { position: sticky; top: 88px; align-self: start; display: grid; gap: 12px; border-left: 2px solid var(--accent); padding-left: 20px; font-size: 14px; line-height: 1.4; }
+.journey-index a { text-decoration: none; color: var(--muted); }
+.journey-index a:hover { text-decoration: underline; color: var(--ink); }
+.journey-source { font: 12px var(--display); color: var(--navy); text-underline-offset: 4px; overflow-wrap: anywhere; }
+.journey :is(.project-note, #project-media, #log-title) { scroll-margin-top: 28px; }
+.journey .project-note:first-child { margin-top: 0; }
+#project-media { margin-top: 40px; }
+@media (max-width: 900px) {
+  .journey { display: block; padding-top: 24px; margin-top: 32px; }
+  .journey-index { position: static; margin-bottom: 36px; gap: 8px; }
+}
+@media (max-height: 560px) { .journey-index { position: static; } }
 .writeup .project-outcome { margin-top: 20px; padding: 16px 20px; background: var(--soft); border-left: 3px solid var(--accent); color: var(--ink); }
 .project-note { margin-top: 36px; }
 .writeup h2 { margin-bottom: 10px; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.3; }
