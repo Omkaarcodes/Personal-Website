@@ -406,6 +406,35 @@ function Media() {
   );
 }
 
+const logDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+function DevelopmentLog({ project }) {
+  return (
+    <section className="dev-log" aria-labelledby="log-title">
+      <h2 id="log-title">Development log</h2>
+      {project.logNote && <p>{project.logNote}</p>}
+      <ol>
+        {project.log.map(({ date, commit, file, title, detail }) => {
+          const source = file ? `blob/${commit}/${file}` : `commit/${commit}`;
+          return (
+            <li key={source}>
+              <time dateTime={date}>{logDate.format(new Date(date))}</time>
+              <div>
+                <h3>{title}</h3>
+                <p>{detail}</p>
+                <a href={`${project.links.github}/${source}`} target="_blank" rel="noreferrer"
+                  aria-label={`View ${file || "commit"} for ${title} on GitHub`}>
+                  {file ? file.split("/").pop() : commit.slice(0, 7)} ↗
+                </a>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 // A page can come from a media writeup, a timeline project, or both (matching slug and id).
 function ProjectPage({ slug }) {
   const story = [...writeups, ...highSchool].find((w) => w.slug === slug);
@@ -428,19 +457,22 @@ function ProjectPage({ slug }) {
             {entry && (
               <>
                 {!story && <p>{entry.blurb}</p>}
-                <ul className="bullets">{entry.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
                 {entry.outcome && <p className="project-outcome">{entry.outcome}</p>}
-                {entry.hardPart && <><h3>The hard part</h3><p>{entry.hardPart}</p></>}
-                {entry.iteration && <><h3>What I changed</h3><p>{entry.iteration}</p></>}
-                {entry.stayed && <><h3>What stayed with me</h3><p>{entry.stayed}</p></>}
                 <div className="chips">{entry.stack.map((t) => <span key={t}>{t}</span>)}</div>
                 <div className="links">
                   {entry.links.live && <a href={entry.links.live} target="_blank" rel="noreferrer">Live site ↗</a>}
                   {entry.links.github && <a href={entry.links.github} target="_blank" rel="noreferrer">Code ↗</a>}
                 </div>
+                {entry.sections?.map(({ heading, text }) => (
+                  <section className="project-note" key={heading}>
+                    <h2>{heading}</h2>
+                    <p>{text}</p>
+                  </section>
+                ))}
               </>
             )}
             {story && <ProjectMedia items={story.media} />}
+            {entry?.log?.length > 0 && <DevelopmentLog project={entry} />}
           </article>
         ) : <p>That project page doesn’t exist.</p>}
       </div>

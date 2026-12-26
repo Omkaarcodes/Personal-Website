@@ -322,9 +322,6 @@ body:has(.simulation dialog[open]) { overflow: hidden; }
 .showcase button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .showcase button { flex: 0 0 44px; height: 44px; border-radius: 50%; font-size: 20px; }
 .showcase button:hover { border-color: var(--accent); }
-.project-outcome { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--accent); color: var(--ink); font-size: 14px; line-height: 1.5; }
-.bullets { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: var(--muted); font-size: 15px; }
-.bullets li::marker { color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 22px; }
 .chips span { font-family: var(--display); font-size: 11px; background: var(--soft); border: 1px solid var(--line); padding: 3px 9px; }
 .links { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 18px; font-size: 14px; font-weight: 500; }
@@ -410,3 +407,17 @@ body:has(.simulation dialog[open]) { overflow: hidden; }
 @media (max-width: 540px) { .story-grid { grid-template-columns: 1fr; gap: 32px; } }
 .back-link { display: inline-block; margin-bottom: 20px; color: var(--muted); }
 .writeup h1 { margin: 6px 0 16px; font-size: clamp(26px, 5vw, 40px); }
+.writeup:has(.dev-log) { max-width: 860px; }
+.writeup .project-outcome { margin-top: 20px; padding: 16px 20px; background: var(--soft); border-left: 3px solid var(--accent); color: var(--ink); }
+.project-note { margin-top: 36px; }
+.writeup h2 { margin-bottom: 10px; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.3; }
+.dev-log { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 32px; }
+.dev-log ol { list-style: none; padding: 0; margin: 28px 0 0 6px; }
+.dev-log li { position: relative; display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 0 0 30px 24px; border-left: 1px solid var(--line); }
+.dev-log li::before { content: ""; position: absolute; left: -6px; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); }
+.dev-log li:last-child { border-color: transparent; padding-bottom: 0; }
+.dev-log time, .dev-log a { font: 13px/1.8 var(--display); color: var(--muted); }
+.dev-log a { color: var(--navy); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dev-log h3 { margin: 0 0 6px; font-size: 17px; line-height: 1.4; font-weight: 600; }
+.dev-log p { margin-bottom: 6px; }
+@media (max-width: 640px) { .dev-log li { grid-template-columns: 1fr; gap: 6px; padding-left: 18px; } }
