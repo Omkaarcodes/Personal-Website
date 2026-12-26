@@ -435,6 +435,42 @@ function DevelopmentLog({ project }) {
   );
 }
 
+function ProjectJourney({ project, media }) {
+  return (
+    <div className="journey">
+      <nav className="journey-index" aria-label="On this page">
+        <span className="kicker">In this writeup</span>
+        {project.sections.map(({ heading }, index) => (
+          <a key={heading} href={`#chapter-${index + 1}`}>{heading}</a>
+        ))}
+        {media && <a href="#project-media">Photos and video</a>}
+        <a href="#log-title">Development log</a>
+      </nav>
+      <div className="journey-body">
+        {project.sections.map(({ heading, paragraphs, file, source, sourceRevision }, index) => (
+          <section className="project-note" key={heading} id={`chapter-${index + 1}`}>
+            <h2>{heading}</h2>
+            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {file && (
+              <a className="journey-source" href={source || `${project.links.github}/blob/${sourceRevision || project.revision}/${file}`}
+                target="_blank" rel="noreferrer">
+                {file.split("/").pop()} ↗
+              </a>
+            )}
+          </section>
+        ))}
+        {media && (
+          <section id="project-media">
+            <h2>Photos and video</h2>
+            <ProjectMedia items={media} />
+          </section>
+        )}
+        {project.log?.length > 0 && <DevelopmentLog project={project} />}
+      </div>
+    </div>
+  );
+}
+
 // A page can come from a media writeup, a timeline project, or both (matching slug and id).
 function ProjectPage({ slug }) {
   const story = [...writeups, ...highSchool].find((w) => w.slug === slug);
@@ -453,26 +489,20 @@ function ProjectPage({ slug }) {
           <article className="writeup">
             <span className="writeup-date">{entry?.dates || story?.dates}</span>
             <h1>{title}</h1>
-            {story?.writeup.map((p) => <p key={p}>{p}</p>)}
+            {!entry && story?.writeup.map((p) => <p key={p}>{p}</p>)}
             {entry && (
               <>
-                {!story && <p>{entry.blurb}</p>}
+                <p className="journey-intro">{entry.introduction || entry.blurb}</p>
                 {entry.outcome && <p className="project-outcome">{entry.outcome}</p>}
                 <div className="chips">{entry.stack.map((t) => <span key={t}>{t}</span>)}</div>
                 <div className="links">
                   {entry.links.live && <a href={entry.links.live} target="_blank" rel="noreferrer">Live site ↗</a>}
                   {entry.links.github && <a href={entry.links.github} target="_blank" rel="noreferrer">Code ↗</a>}
                 </div>
-                {entry.sections?.map(({ heading, text }) => (
-                  <section className="project-note" key={heading}>
-                    <h2>{heading}</h2>
-                    <p>{text}</p>
-                  </section>
-                ))}
+                <ProjectJourney project={entry} media={story?.media} />
               </>
             )}
-            {story && <ProjectMedia items={story.media} />}
-            {entry?.log?.length > 0 && <DevelopmentLog project={entry} />}
+            {!entry && story && <ProjectMedia items={story.media} />}
           </article>
         ) : <p>That project page doesn’t exist.</p>}
       </div>
