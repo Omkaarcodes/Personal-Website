@@ -475,28 +475,40 @@ function DevelopmentTimeline({ milestones }) {
 }
 
 function ProjectJourney({ project, media, figures }) {
+  // A heading starts a new stage. Keep the original block numbers for shared links.
+  const stages = [];
+  project.sections.forEach((block, index) => {
+    const id = `chapter-${index + 1}`;
+    if (block.heading) stages.push({ id, heading: block.heading, blocks: [] });
+    stages.at(-1).blocks.push({ ...block, id });
+  });
+
   return (
     <div className="journey">
       <nav className="journey-index" aria-label="On this page">
         <span className="kicker">In this writeup</span>
-        {project.sections.map(({ heading }, index) => (
-          <a key={heading} href={`#chapter-${index + 1}`}>{heading}</a>
+        {stages.map(({ heading, id }) => (
+          <a key={id} href={`#${id}`}>{heading}</a>
         ))}
         {media && <a href="#project-media">Photos and video</a>}
         {project.log?.length > 0 && <a href="#log-title">Development log</a>}
       </nav>
       <div className="journey-body">
-        {project.sections.map(({ heading, paragraphs, file, source, sourceRevision, figure }, index) => (
-          <section className="project-note" key={heading} id={`chapter-${index + 1}`}>
+        {stages.map(({ heading, id, blocks }) => (
+          <section className="project-note" key={id} id={id}>
             <h2>{heading}</h2>
-            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            {figures?.[figure]}
-            {file && (
-              <a className="journey-source" href={source || `${project.links.github}/blob/${sourceRevision || project.revision}/${file}`}
-                target="_blank" rel="noreferrer">
-                {file.split("/").pop()} ↗
-              </a>
-            )}
+            {blocks.map(({ id: blockId, paragraphs, file, source, sourceRevision, figure }) => (
+              <div key={blockId} id={blockId === id ? undefined : blockId}>
+                {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                {figures?.[figure]}
+                {file && (
+                  <a className="journey-source" href={source || `${project.links.github}/blob/${sourceRevision || project.revision}/${file}`}
+                    target="_blank" rel="noreferrer">
+                    {file.split("/").pop()} ↗
+                  </a>
+                )}
+              </div>
+            ))}
           </section>
         ))}
         {media && (

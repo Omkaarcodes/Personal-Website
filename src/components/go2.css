@@ -54,6 +54,7 @@
 .go2-report .journey-index { gap: 10px; }
 .go2-report .journey-index a { text-wrap: pretty; }
 .go2-report .project-note + .project-note { margin-top: 54px; }
+.go2-report .project-note > div + div { margin-top: 24px; scroll-margin-top: 28px; }
 .go2-report .project-note h2 { margin-bottom: 16px; }
 .go2-report .project-note p { line-height: 1.77; color: color-mix(in srgb, var(--ink) 83%, var(--bg)); margin-bottom: 16px; }
 @media (min-width: 901px) and (min-height: 561px) {
