@@ -256,29 +256,6 @@ export const projects = [
         file: "README.md",
       },
     ],
-    logNote: "I ran the study from December 2025 through April 2026. The dates below refer to the August release of the simulator, data and analysis.",
-    log: [
-      {
-        date: "2026-08-12",
-        commit: "054f1c07aafc8864a6bda11547c1c8efee32b0ea",
-        file: "run_all_benchmarks.ps1",
-        title: "Publish the benchmark runner",
-        detail: "The PowerShell runner works through map and planner pairs, sets a seed, and saves checkpoints so a long batch can be inspected along the way.",
-      },
-      {
-        date: "2026-08-12",
-        commit: "054f1c07aafc8864a6bda11547c1c8efee32b0ea",
-        file: "data/research_results/raw_runs.csv",
-        title: "Publish the trial records",
-        detail: "The CSV preserves the map, start and goal, planner, completion flag, runtime and clearance for each trial. Some failed runs still have clearance values, so the completion flag matters.",
-      },
-      {
-        date: "2026-08-12",
-        commit: "3ac70e85cb4fc6ddf9e9ad7392ab098eda956f13",
-        title: "Document the comparison",
-        detail: "Recorded the group definitions, urban layouts and statistical tests in the project README.",
-      },
-    ],
   },
   {
     id: "amcraft",
@@ -484,15 +461,49 @@ export const writeups = [
     slug: "robot-pcb",
     title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "A board for connectors, switches and status LEDs.",
+    summary: "Inside my rocket club’s ground box, a PCB lets mission control monitor the rocket’s subsystems.",
     dates: "",
     writeup: [
-      "Designing these boards has taught me to treat wiring as an interface rather than an afterthought. I organized connectors, switches, and status LEDs so that the system could be understood while it was being built, tested, and repaired. The layout is an exercise in translating a messy physical system into something readable enough for another person to trust.",
+      "A teammate and I designed this PCB for our rocket club’s ground box. It gives mission control a way to check the status of the nose cone, sustainer and flight computer and to shunt individual subsystems from the ground station.",
+      "What stands out to me is how much of the ground box’s interface you can see in the bare board. Each group has a switch and a pair of red and green indicator connections. These three views from Altium Designer show how that pattern carries through the labels, traces and copper fill.",
+    ],
+    milestones: [
+      {
+        title: "Replacing the original perfboard",
+        detail: "Our club needed to replace a ground box system that had been designed in just a few days on a piece of perfboard. A teammate and I took on the redesign together, moving the circuit onto a custom PCB.",
+      },
+      {
+        title: "First review · Component selection",
+        detail: "Our first design review caught two problems with the P-channel MOSFETs we’d picked for the switches. They were out of stock, and even if we could source them, their current ratings fell short of what the ground box needed.",
+      },
+      {
+        title: "Second review · Board layout",
+        detail: "For the second review, we looked closely at the paths the traces took across the board. The feedback focused on sharp bends and spots where we’d routed power traces too close together.",
+      },
+      {
+        title: "From Altium to a physical board",
+        detail: "After the two reviews, we had the custom PCB fabricated. The three views above show the Altium design behind the physical board.",
+      },
     ],
     media: [
-      { src: "/media/pcb-render.png", caption: "Board render: labeled connectors, switches and LEDs." },
-      { src: "/media/pcb-layout-dark.png", caption: "Layout review of component placement and connections." },
-      { src: "/media/pcb-layout-blue.png", caption: "Switch, LED and connector routing." },
+      {
+        src: "/media/pcb-render.png",
+        caption: "Green PCB render with four mounting holes and white component labels.",
+        heading: "Reading the labels",
+        detail: "The white text on the board identifies each subsystem. The same short name appears beside its switch and both LED positions, so it’s easy to see which indicators belong together.",
+      },
+      {
+        src: "/media/pcb-layout-blue.png",
+        caption: "Red and blue traces on a dark background with the MC group at the bottom.",
+        heading: "Following a trace",
+        detail: "The dark background brings out the red and blue traces. The indicator groups repeat in rows, but the paths back to the connectors vary. The busiest part of the layout is the cluster near the upper left.",
+      },
+      {
+        src: "/media/pcb-layout-dark.png",
+        caption: "Blue copper fill surrounding the same traces, pads and mounting holes.",
+        heading: "Seeing the gaps",
+        detail: "The blue area is a layer of copper. Look at the dark outlines around the pads near J4 and the four corner holes. Those gaps show where the copper stops, a detail that’s hard to see in the green render.",
+      },
     ],
   },
 ];
