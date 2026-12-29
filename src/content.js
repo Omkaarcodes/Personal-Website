@@ -482,7 +482,7 @@ export const writeups = [
   },
   {
     slug: "robot-pcb",
-    title: "Robot electronics PCB",
+    title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
     summary: "A board for connectors, switches and status LEDs.",
     dates: "",
