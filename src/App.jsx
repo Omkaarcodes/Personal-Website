@@ -411,13 +411,16 @@ function Outreach() {
       <div className="wrap outreach-layout">
         <div>
           <p className="kicker eyebrow">{outreach.title}</p>
-          <h2 id="outreach-title">Beyond engineering.</h2>
+          <h2 id="outreach-title">{outreach.headline}</h2>
           <p>{outreach.summary}</p>
           <div className="links">
             <a href={`/projects/${outreach.slug}`}>Read about the workshops →</a>
           </div>
         </div>
-        <img src={outreach.cover} alt={outreach.media[0].caption} loading="lazy" />
+        <figure>
+          <img src={outreach.cover} alt="Children using handheld controllers beside a robot soccer field." loading="lazy" />
+          <figcaption>{outreach.media[0].caption}</figcaption>
+        </figure>
       </div>
     </section>
   );
