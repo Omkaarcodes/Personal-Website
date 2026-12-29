@@ -461,24 +461,24 @@ export const writeups = [
     slug: "robot-pcb",
     title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "Three views of a switch and indicator board in Altium Designer, from the printed labels down to the copper.",
+    summary: "Inside my rocket club’s ground box, a PCB lets mission control monitor the rocket’s subsystems.",
     dates: "",
     writeup: [
-      "When I’m tracing a wire on a robot, I want to know where it lands and what it controls. I brought that same question to this circuit board. I grouped the connectors along the left edge and gave each switch a pair of red and green indicator connections.",
-      "The easiest way to read the layout is to pick one label and follow it across all three views. Look for MC near the bottom, just to the right of connector J4.",
+      "This PCB stays on the ground when our rocket launches. It sits inside my rocket club’s ground box, where the mission control crew can check the status of the nose cone, sustainer and flight computer. The board also lets the crew shunt individual subsystems from the ground station.",
+      "What stands out to me is how much of the ground box’s interface you can see in the bare board. Each group has a switch and a pair of red and green indicator connections. These three views from Altium Designer show how that pattern carries through the labels, traces and copper fill.",
     ],
     media: [
       {
         src: "/media/pcb-render.png",
         caption: "Green PCB render with four mounting holes and white component labels.",
         heading: "Reading the labels",
-        detail: "I labeled both ends of each switch connection IN and OUT. For the LEDs, I marked the color and polarity at the holes themselves. That way, someone holding the board can tell which lead goes where without opening the design file.",
+        detail: "The white text on the board identifies each subsystem. The same short name appears beside its switch and both LED positions, so it’s easy to see which indicators belong together.",
       },
       {
         src: "/media/pcb-layout-blue.png",
         caption: "Red and blue traces on a dark background with the MC group at the bottom.",
         heading: "Following a trace",
-        detail: "With the copper fill hidden, the thin lines are easier to follow. At the bottom left, two short red traces run from J4 to the MC switch pads. Above them, the routes from J1 fan out to several different groups.",
+        detail: "The dark background brings out the red and blue traces. The indicator groups repeat in rows, but the paths back to the connectors vary. The busiest part of the layout is the cluster near the upper left.",
       },
       {
         src: "/media/pcb-layout-dark.png",
