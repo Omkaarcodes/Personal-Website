@@ -46,7 +46,7 @@ function FrameMap() {
   return (
     <figure className="go2-figure">
       <header>
-        <strong>One room, two origins</strong>
+        <strong>Server and dashboard coordinates</strong>
         <Switch label="Coordinate system" options={["Server", "Dashboard"]} current={frame} onChange={setFrame} />
       </header>
       <FloorPlan description="The server placement and my visual estimate are about 11 meters apart along the long wall in either coordinate system.">
@@ -113,7 +113,7 @@ function CornerDemo() {
 
   return (
     <figure className="go2-figure">
-      <header><strong>Can the same scan fit twice?</strong><span className="kicker">Illustration · 3 m range</span></header>
+      <header><strong>Scan alignment in opposite corners</strong><span className="kicker">Illustration · 3 m range</span></header>
       <FloorPlan description="The scan at A is rotated half a turn at B. As A approaches the step in the wall, some returns at B fall in open space.">
         {[a, b].map(([u, v], i) => (
           <g key={i} transform={"translate(" + u + " " + v + ")"}>
@@ -157,7 +157,7 @@ function PlacementChecks() {
   ];
   return (
     <figure className="go2-figure">
-      <header><strong>From 4,000 guesses to one pose</strong></header>
+      <header><strong>Pose acceptance criteria</strong></header>
       <ol className="go2-checks">
         {checks.map(([name, text]) => <li key={name}><strong>{name}</strong>{text}</li>)}
       </ol>

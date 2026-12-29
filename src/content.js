@@ -15,12 +15,12 @@ export const projects = [
     featured: true,
     category: "Robot localization",
     title: "Where did the robot dog start?",
-    dates: "October–December 2026",
+    dates: "October 2026 – Present",
     blurb: "At Georgia Tech’s ADC XR Makerspace, I use ROS 2 to stream LiDAR scans from a Unitree Go2 robot dog. I’m matching those scans to a floor plan to estimate the dog’s starting position and heading.",
     stack: ["ROS 2", "Python", "LiDAR", "Particle filters", "D* Lite"],
     links: { github: "https://github.com/LilG0053/RealityAPIServer" },
-    introduction: "The dashboard showed how far our Unitree Go2 walked and when it turned. On one run, it put the dog about 11 meters from where I could see it standing. I wanted to carry it to any corner of the lab, switch it on and have it figure out where it was.",
-    outcome: "I can stream the dog’s motion and scans into a live 3D map. I’m still working on global localization, finding its position and heading without a starting hint. My next steps are to measure its position independently and test a Hesai X16 LiDAR.",
+    introduction: "Our dashboard can track how far the Unitree Go2 walks and when it turns. On one run, though, it placed the dog about 11 meters from where I could see it standing. I’m working on a way for the Go2 to find its position and heading wherever we switch it on.",
+    outcome: "The Go2 streams its motion and LiDAR scans to a live 3D map. I’m setting up a Hesai X16 and preparing to compare the robot’s position estimates with measurements from the lab walls.",
     results: [
       { value: "156 / 156", label: "Full-view simulated starts within 9 cm in the first sweep" },
       { value: "5 / 195", label: "Wrong placements on weak or medium simulated scans" },
@@ -29,7 +29,7 @@ export const projects = [
     revision: "c59271bd50a0a2cfd92538d18b1a5b5e0276cc30",
     sections: [
       {
-        heading: "Getting the Go2 on screen",
+        heading: "ROS 2 integration",
         paragraphs: [
           "At Georgia Tech’s ADC XR Makerspace, I work on the Reality API server team. Our dashboard puts several robots on a shared floor plan. A TurtleBot and a Unitree Go2 can report their motion over WebSockets, but each has its own idea of where the room begins.",
           "In October I adapted a ROS 2 client for the dog and taught the server to read its messages. I sent just the position and orientation first. Together they’re called a pose. Starting small helped me trace a mismatch in the Protobuf messages before I added thousands of LiDAR points to each update.",
@@ -40,10 +40,10 @@ export const projects = [
         file: "clients/robot-dog/dog_client.py",
       },
       {
-        heading: "The 11-meter mistake",
+        heading: "LiDAR localization",
         paragraphs: [
-          "Odometry measures motion from wherever the dog powered on. If it walks two meters forward, that tells me how far it moved. It doesn’t tell me which two meters of the room it crossed. To answer that, I need to place its local origin on the floor plan and work out which way its axes point.",
-          "On the bad run, the server reported a long-axis coordinate of 0.98 m. My visual estimate was about 14 m on the dashboard. Those numbers use different origins. The dashboard adds 0.10 m to the server’s x coordinate and 2 m to its z coordinate. Once I converted the estimate back to server coordinates, I got about 12 m.",
+          "The Go2 measures motion relative to wherever it powered on. If it walks two meters forward, its odometry tells me how far it moved. To work out which two meters of the room it crossed, I need to match its LiDAR scans to the floor plan. Finding the starting position and heading without a hint is called global localization.",
+          "I traced the 11-meter discrepancy back to two coordinate systems. The server reported a long-axis coordinate of 0.98 m. My visual estimate was about 14 m on the dashboard. The dashboard adds 0.10 m to the server’s x coordinate and 2 m to its z coordinate. Once I converted my estimate back to server coordinates, I got about 12 m.",
           "I’d restricted the search to a 3 m window around a starting hint in the wrong frame. The hint was about 12 m from the dog. The search never even considered my end of the room. A second mistake let the weak result through. I’d effectively disabled the check that asks whether nudging a proposed pose makes its score worse.",
           "I started labeling every printed coordinate with its frame. I also dropped the starting hint. A system that needs to be told the dog is near the door will fail as soon as someone carries it across the room.",
         ],
@@ -51,9 +51,8 @@ export const projects = [
         file: "map/room.py",
       },
       {
-        heading: "What the LiDAR could see",
         paragraphs: [
-          "I initially blamed the scan. Our TurtleBot takes a flat slice through the room at one height and matches it against a map built from earlier scans. The Go2 sends a 3D cloud. Roughly 97% of its returns hit the floor. A floor point looks much the same in either corner.",
+          "Without a starting hint, I needed enough detail in each scan to distinguish one part of the room from another. Our TurtleBot takes a flat slice through the room at one height and matches it against a map built from earlier scans. The Go2 sends a 3D cloud. Roughly 97% of its returns hit the floor, which looks much the same in either corner.",
           "I combined up to eight recent frames, kept points between 0.3 and 10 m away, and took the nearest return in each two-degree slice around the dog. That gave me a top-down ring of potential wall points. At startup I often had just 20 to 30 usable points. Building a reliable map from that would be a tough first assignment for a robot that didn’t yet know where it was.",
           "We already had the room’s wall geometry. I used it as the reference and kept the grid of obstacles the dog observed separate. Otherwise I could end up grading a pose against a map drawn using that very pose.",
           "I widened the height band to include points up to 1.6 m above the dog’s pose. After walking, the dog could collect about 85 points. The fit barely changed. I’d found a way to get more data, but my first explanation no longer held up.",
@@ -62,15 +61,13 @@ export const projects = [
         file: "map/algorithms/pointcloud.py",
       },
       {
-        heading: "Two corners, one scan",
         paragraphs: [
-          "My first attempt at searching the whole room made a new mistake. With the simulated range limited to three meters, the localizer confidently chose the opposite corner. Rotate a short view by half a turn and two perpendicular walls there look almost identical.",
-          "I changed the question from “Which pose wins?” to “Is there another place in the room that explains this scan almost as well?” I kept several answers alive and let the dog’s next few steps supply evidence that the first scan couldn’t.",
+          "The first time I searched the whole room with a simulated range of three meters, the localizer chose the opposite corner. Rotating the scan by half a turn lined it up with two nearly identical walls.",
+          "I changed the search to keep several possible poses. As the dog walked, new scans could rule out a corner once a distinctive stretch of wall came into view.",
         ],
         figure: "corners",
       },
       {
-        heading: "When to trust a match",
         paragraphs: [
           "I scored possible positions every 20 cm, trying a new heading every five degrees. At each pose I projected the ring onto a grid of 5 cm cells. Points close to known walls raised the score. I then refined the eight strongest distinct candidates with a branch-and-bound search. It skips regions that can’t beat the best score already found.",
           "I seeded 4,000 particles, each a guess at the dog’s position and heading. I put 60% near the refined candidates and left the rest spread across other plausible poses. As the dog moved, I moved the guesses using odometry and gave more weight to those that explained the next scan.",
@@ -79,41 +76,39 @@ export const projects = [
         figure: "checks",
       },
       {
-        heading: "The grid missed the best fit",
+        heading: "Simulation results",
         paragraphs: [
-          "I’d spent a lot of time worrying about how few points the dog could see. Then I tried keeping the scan fixed and changing only the search. I generated 12 synthetic rings at random spots, each with 30 points and 3 cm of noise.",
+          "To isolate the effect of search resolution, I ran both searches on the same 12 synthetic scans. I generated each ring at a random location with 30 points and 3 cm of noise.",
           "A good alignment can fall between two grid positions. On the same scans, the coarse search understated the best fit by 0.05 to 0.35. For a real scan scoring just under 0.50, even the smallest of those differences could matter. Refining eight candidates took about 0.04 seconds, so I switched to the refined score for the placement decision.",
         ],
         figure: "scores",
       },
       {
-        heading: "What passed in simulation",
         paragraphs: [
-          "In my first sweep with full rings, all 156 starting poses landed within 9 cm. In a symmetric corner, the revised localizer could wait until the dog walked far enough to see a distinguishing feature.",
+          "I also tested how closely the estimated position matched the known starting point. In the first sweep with full rings, all 156 estimates were within 9 cm. In a symmetric corner, the revised localizer could wait until the dog walked far enough to see a distinguishing feature.",
           "A broader sweep of 248 runs exposed the limits. Among the 195 runs with weak or medium rings, five committed to a wrong pose. Some particle clouds got stuck. I added a rule that starts over from a newer ring after roughly three seconds of poor fit.",
           "Those sweeps describe earlier versions. After changing the fit threshold and adding exact refinement, I reran the five focused placement tests. They passed, though one occasionally fails because the tracker’s random seed varies. I haven’t repeated either full sweep on that version.",
         ],
       },
       {
-        heading: "Four runs in the lab",
+        heading: "Hardware testing",
         paragraphs: [
-          "In the early December logs, I kept seeing the same cluster near server coordinates (1.4, 9.7) m. After the dog moved, every run had an estimate within roughly 40 cm of that spot. The headings varied because restarting the dog reset its odometry axes.",
+          "In four runs on the Go2 in early December 2026, the estimates clustered near server coordinates (1.4, 9.7) m. After the dog moved, every run produced an estimate within roughly 40 cm of that spot. The headings varied because restarting the dog reset its odometry axes.",
           "The particles often agreed almost completely. Their best settled fit reached only 0.53. In synthetic trials where the scan matched the room model, a good pose could score above 0.9. A fit score measures how well the points line up with the walls. It isn’t a probability that the answer is correct.",
         ],
         figure: "runs",
       },
       {
-        heading: "Which version did I test?",
         paragraphs: [
-          "I saw the dog appear to land in the right place for a moment and then jump away. The logs showed stable groups of particles being discarded at fits around 0.43 to 0.44. The old threshold was 0.50. I’d lowered it to 0.40, so why was the server still starting over?",
+          "During one test, the dashboard briefly showed the dog near where I expected it, then the position jumped. The logs showed that the server discarded stable groups of particles at fits around 0.43 to 0.44. That behavior was consistent with the old threshold of 0.50, even though I’d lowered it to 0.40.",
           "I couldn’t confirm which file ran in C and D. I suspect the old reset rule contributed to the jump, but I haven’t proved it. After losing time to stale settings three times, I added a startup message that prints the loaded file and its key constants.",
           "I also started saving every initial search and placement decision. My offline tool ranks competing poses, identifies which walls a ring touches and compares the coarse and refined searches on the same recording. It can mirror a ring to test for a flipped axis. I haven’t run that check on a real recording yet.",
         ],
       },
       {
-        heading: "From a position to a path",
+        heading: "Path planning and integration",
         paragraphs: [
-          "Once the dog knows where it is, how does it get to the other side of the room? The pathfinding branch gave me a place to look at that problem in isolation. Its test dashboard draws the room over a 10 cm grid, colors cells by occupancy and refreshes the grid once a second. The Python scratch file explores Dijkstra’s algorithm with eight possible moves from a cell.",
+          "While I work on localization, I’m testing route planning separately. On the pathfinding branch, a test dashboard draws the room over a 10 cm grid, colors cells by occupancy and refreshes the grid once a second. The Python prototype explores Dijkstra’s algorithm with eight possible moves from a cell.",
           "Separately, I built a D* Lite planner for the dog. If an obstacle appears, the planner can repair an existing route. Its map combines the room outline, obstacles seen repeatedly by the robot and obstacles marked by hand. I widened the blocked regions to leave clearance, then smoothed the route into a handful of waypoints.",
           "I’d claimed that repairing a route would save a lot of search work halfway through a walk. I measured that case and had to take the claim back. Across full simulated walks, D* Lite expanded about a third as many nodes as rerunning A* at every step. Elapsed time was about the same.",
           "The D* Lite planner passed 39 tests, including comparisons with A* after random map changes. My next step is to bring the grid work and the planner into the Go2’s live server and client. I also need to measure the dog’s actual radius. The 35 cm in the model is an estimate.",
@@ -122,12 +117,10 @@ export const projects = [
         source: "https://github.com/LilG0053/RealityAPIServer/tree/56a34bf3bca72b07c9c71b05ae31ffec35b02fe0/pathfinding-tests",
       },
       {
-        heading: "The measurement I skipped",
         paragraphs: [
-          "I can tell you the repeated estimate is about 2.5 m from where I thought the dog was. I can’t call that a 2.5 m localization error. My reference position was an eyeball estimate. I should have measured from the center of the dog to two walls on day one.",
-          "That’s my next test. I’ll record the measured position, confirm which version is running and replay the real scan offline. If the fit stays low, I want to overlay the points on the room outline and see whether I’m matching furniture, an outdated wall or a coordinate offset.",
-          "I’m setting up a Hesai X16 LiDAR module for the Go2. I want to see whether sampling more points gives me a clearer view of the walls. I haven’t measured an improvement yet, and a cleaner scan won’t fix the wrong floor plan.",
-          "This time I want to set a target before changing the code again. Can the system place the dog within 30 cm of a measured position in nine out of ten starts? That would tell me a lot more than another screenshot of a convincing dot.",
+          "Before I can test a route on the Go2, I need to verify its starting position. The estimate that kept coming up in the lab was about 2.5 m from where I thought the dog stood. I judged that distance by eye, so I still don’t know the actual localization error.",
+          "For the next test, I’ll measure from the center of the Go2 to two walls, confirm which version is running and replay the scan offline. If the fit stays low, I’ll overlay the points on the room outline to check for furniture, changes to the room or a coordinate offset.",
+          "I’m setting up a Hesai X16 LiDAR module to see whether a denser scan captures more of the walls. My proposed target is to locate the Go2 within 30 cm of its measured position in at least nine out of ten starts.",
         ],
       },
     ],
@@ -487,7 +480,7 @@ export const writeups = [
     title: "Robot dog localization",
     cover: "/media/go2-lab.webp",
     summary: "Matching the Go2’s LiDAR scans to the lab floor plan.",
-    dates: "2026",
+    dates: "October 2026 – Present",
     media: [
       { src: "/media/Robot Dog Moving.mp4", poster: "/media/go2-lab.webp", caption: "The Unitree Go2 in the lab." },
       { src: "/media/LIDAR Map Dog.jpg", caption: "The Go2’s point cloud beside its camera view. The wide blue patch is the floor. I needed the much thinner vertical edges for localization." },
