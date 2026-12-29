@@ -464,8 +464,26 @@ export const writeups = [
     summary: "Inside my rocket club’s ground box, a PCB lets mission control monitor the rocket’s subsystems.",
     dates: "",
     writeup: [
-      "This PCB stays on the ground when our rocket launches. It sits inside my rocket club’s ground box, where the mission control crew can check the status of the nose cone, sustainer and flight computer. The board also lets the crew shunt individual subsystems from the ground station.",
+      "A teammate and I designed this PCB for our rocket club’s ground box. It gives mission control a way to check the status of the nose cone, sustainer and flight computer and to shunt individual subsystems from the ground station.",
       "What stands out to me is how much of the ground box’s interface you can see in the bare board. Each group has a switch and a pair of red and green indicator connections. These three views from Altium Designer show how that pattern carries through the labels, traces and copper fill.",
+    ],
+    milestones: [
+      {
+        title: "Replacing the original perfboard",
+        detail: "Our club needed to replace a ground box system that had been designed in just a few days on a piece of perfboard. A teammate and I took on the redesign together, moving the circuit onto a custom PCB.",
+      },
+      {
+        title: "First review · Component selection",
+        detail: "Our first design review caught two problems with the P-channel MOSFETs we’d picked for the switches. They were out of stock, and even if we could source them, their current ratings fell short of what the ground box needed.",
+      },
+      {
+        title: "Second review · Board layout",
+        detail: "For the second review, we looked closely at the paths the traces took across the board. The feedback focused on sharp bends and spots where we’d routed power traces too close together.",
+      },
+      {
+        title: "From Altium to a physical board",
+        detail: "After the two reviews, we had the custom PCB fabricated. The three views above show the Altium design behind the physical board.",
+      },
     ],
     media: [
       {

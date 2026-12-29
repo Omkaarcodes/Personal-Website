@@ -441,6 +441,25 @@ function DevelopmentLog({ project }) {
   );
 }
 
+function DevelopmentTimeline({ milestones }) {
+  return (
+    <section className="dev-log" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Development timeline</h2>
+      <ol>
+        {milestones.map(({ title, detail }, index) => (
+          <li key={title}>
+            <span className="kicker">Stage {String(index + 1).padStart(2, "0")}</span>
+            <div>
+              <h3>{title}</h3>
+              <p>{detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function ProjectJourney({ project, media }) {
   return (
     <div className="journey">
@@ -509,6 +528,7 @@ function ProjectPage({ slug }) {
               </>
             )}
             {!entry && story && <ProjectMedia items={story.media} />}
+            {story?.milestones?.length > 0 && <DevelopmentTimeline milestones={story.milestones} />}
           </article>
         ) : <p>That project page doesn’t exist.</p>}
       </div>
