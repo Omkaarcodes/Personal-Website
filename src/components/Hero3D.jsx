@@ -99,7 +99,7 @@ const CSS = `
 .xv-lbl[data-sel="true"] .xv-txt{background:var(--xv-on-bg);color:var(--xv-on-fg);border-color:transparent}
 .xv-tag:focus-visible{outline:2px solid var(--xv-accent);outline-offset:3px;border-radius:6px}
  
-.xv-dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:25;opacity:0;visibility:hidden}
+.xv-dock{position:absolute;left:50%;bottom:min(92px,10vh);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:25;opacity:0;visibility:hidden}
 .xv-card{max-width:min(340px,100%);padding:12px 14px;border-radius:10px;background:var(--xv-bg);border:1px solid var(--xv-line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--xv-fg);font:400 13px/1.45 system-ui,sans-serif}
 .xv-card header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
 .xv-card b{font-weight:650;font-size:14px}
@@ -121,7 +121,8 @@ const CSS = `
 .xv-about dd{margin:0}
 .xv-link{display:inline-block;color:inherit;font:600 12px/1 ui-monospace,monospace;text-decoration:underline;text-underline-offset:3px}
 .xv-mobile-labels{display:none}
-@media (max-width:1200px){
+@media (max-width:900px){
+  .xv-dock{bottom:12px;width:min(580px,calc(100% - 24px))}
   .xv-bar{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;border-radius:12px}
   .xv-bar button{min-width:0;padding:9px 2px;font-size:11px;white-space:nowrap}
   .xv-sep{display:none}
@@ -142,6 +143,7 @@ const CSS = `
 export default function Hero3D({ theme, resumeUrl }) {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
+  const introRef = useRef(null);
   const statusRef = useRef(null);
   const countRef = useRef(null);
   const dockRef = useRef(null);
@@ -180,7 +182,6 @@ export default function Hero3D({ theme, resumeUrl }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const section = sectionRef.current;
-    const stage = section.querySelector(".hero-sticky");
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -188,7 +189,9 @@ export default function Hero3D({ theme, resumeUrl }) {
       setNoGL(true);
       return;
     }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => setSpin(!motion.matches);
+    motion.addEventListener("change", syncMotion);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
  
     const scene = new THREE.Scene();
@@ -252,14 +255,24 @@ export default function Hero3D({ theme, resumeUrl }) {
     apiRef.current.applyPalette = applyPalette;
     applyPalette(themeRef.current);
  
+    // Frame the assembled XRP between the columns, or above the copy on phones.
+    const intro = introRef.current;
+    let fit = 1, finalZoom = 1, lift = 0;
     const resize = () => {
       const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      const stacked = getComputedStyle(intro).flexDirection === "column";
+      const top = 96, bottom = intro.firstElementChild.offsetTop;
+      fit = clamp(Math.pow(1.15 / camera.aspect, 0.65), 1, 2.1);
+      finalZoom = stacked
+        ? Math.min(1, fit * Math.min(w * 0.9, Math.max(100, bottom - top) * 1.55) / h)
+        : Math.min(1, fit * w * 0.44 / h);
+      lift = stacked ? (h - bottom - top) / 2 : 0;
     };
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    for (const column of intro.children) ro.observe(column);
     resize();
  
     let mx = 0, my = 0, smx = 0, smy = 0;
@@ -326,7 +339,7 @@ export default function Hero3D({ theme, resumeUrl }) {
           if (away.lengthSq() < 1e-6) away.set(rng() - 0.5, rng() - 0.3, rng() - 0.5);
           away.add(new THREE.Vector3(rng() - 0.5, rng() - 0.3, rng() - 0.5).multiplyScalar(0.35 * modelSize));
           away.normalize();
-          const mag = modelSize * (0.42 + rng() * 0.46);
+          const mag = modelSize * (0.5 + rng() * 0.7);
           const exp = away.multiplyScalar(mag);
           const expQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 6.28, rng() * 6.28, rng() * 6.28));
           parts.push({
@@ -376,7 +389,7 @@ export default function Hero3D({ theme, resumeUrl }) {
  
         applyPalette(themeRef.current);
  
-        shadow.scale.set(modelSize * 1.12, modelSize * 1.12, 1);
+        shadow.scale.set(modelSize * 2.2, modelSize * 2.2, 1);
         shadow.position.y = -dims[thinAxis] / 2 - modelSize * 0.01;
  
         setDefs(labelTargets.map((pt) => ({ i: pt.i, name: pt.mesh.name, info: pt.info, tag: !!pt.tag })));
@@ -397,9 +410,9 @@ export default function Hero3D({ theme, resumeUrl }) {
       );
     };
  
-    let last = performance.now(), t = 0, P = reduce ? 1 : 0;
+    let last = performance.now(), t = 0, P = motion.matches ? 1 : 0;
     let lastCount = -1, lastStatus = "";
-    let spinAngle = 0, spinSpeed = reduce ? 0 : 1, expl = 0, la = 1, wf = 0;
+    let spinAngle = 0, spinSpeed = motion.matches ? 0 : 1, expl = 0, la = 1, wf = 0;
  
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
@@ -411,10 +424,10 @@ export default function Hero3D({ theme, resumeUrl }) {
       const selI = ui.selected != null && ui.selected < parts.length ? ui.selected : null;
  
       const rect = section.getBoundingClientRect();
-      const span = Math.max(1, rect.height - Math.min(stage.offsetHeight, window.innerHeight));
-      const target = reduce ? 1 : clamp(-rect.top / (span * ASSEMBLE_END));
-      P += (target - P) * (1 - Math.exp(-dt * 7));
-      if (Math.abs(target - P) < 0.0005) P = target;
+      const span = Math.max(1, rect.height - window.innerHeight);
+      const target = clamp(-rect.top / (span * ASSEMBLE_END));
+      P = motion.matches ? 1 : P + (target - P) * (1 - Math.exp(-dt * 7));
+      if (!motion.matches && Math.abs(target - P) < 0.0005) P = target;
  
       smx += (mx - smx) * 0.05;
       smy += (my - smy) * 0.05;
@@ -462,7 +475,7 @@ export default function Hero3D({ theme, resumeUrl }) {
       for (const w of wires) {
         const on = wireAlpha > 0.01;
         w.line.visible = on;
-        w.pulse.visible = on && !reduce;
+        w.pulse.visible = on && !motion.matches;
         if (!on) continue;
         endpoint(w.from, vA);
         endpoint(w.to, vB);
@@ -481,18 +494,19 @@ export default function Hero3D({ theme, resumeUrl }) {
       }
       pulseMat.opacity = wireAlpha;
  
-      const aspect = camera.aspect;
-      const fit = Math.max(1, 1.15 / aspect);
-      const dist = modelSize * (3.7 - 1.85 * easeInOut(P)) * fit;
-      camera.position.set(0, modelSize * (0.74 + P * 0.15) * fit, dist);
-      camera.lookAt(0, 0, 0);
+      const dist = modelSize * (2.6 - 1.1 * easeInOut(P)) * fit;
+      camera.position.set(0, modelSize * (0.55 + P * 0.05), dist);
+      const framing = smooth((P - 0.4) / 0.4);
+      camera.zoom = 1 + (finalZoom - 1) * framing;
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      camera.setViewOffset(cw, ch, 0, lift * framing, cw, ch);
+      camera.lookAt(0, -modelSize * 0.03, 0);
 
       shadow.material.opacity = (0.1 + 0.9 * smooth(P * 1.2)) * shadowBase;
       renderer.render(scene, camera);
  
       // labels: project each part's anchor to screen space (after render so matrices are current)
       const labelFade = smooth((P - 0.93) / 0.07);
-      const cw = canvas.clientWidth, ch = canvas.clientHeight;
       for (let n = 0; n < labelTargets.length; n++) {
         const pt = labelTargets[n];
         const i = pt.i;
@@ -521,6 +535,11 @@ export default function Hero3D({ theme, resumeUrl }) {
         lastStatus = status;
         if (statusRef.current) statusRef.current.textContent = status;
       }
+      // Fade the introduction in as the final pieces settle, before the controls.
+      const reveal = smooth((P - 0.8) / 0.15);
+      intro.style.opacity = reveal.toFixed(3);
+      intro.style.transform = `translateY(${((1 - reveal) * 14).toFixed(1)}px)`;
+      intro.style.visibility = reveal > 0 ? "visible" : "hidden";
       if (dockRef.current) {
         const d = smooth((P - 0.95) / 0.05);
         dockRef.current.style.opacity = d.toFixed(3);
@@ -535,6 +554,7 @@ export default function Hero3D({ theme, resumeUrl }) {
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
+      motion.removeEventListener("change", syncMotion);
       parts.forEach((pt) => pt.mesh.geometry?.dispose());
       disposables.forEach((d) => d.dispose());
       shadow.geometry.dispose();
@@ -552,20 +572,25 @@ export default function Hero3D({ theme, resumeUrl }) {
     <section className={noGL ? "hero no-model" : "hero"} ref={sectionRef} aria-label="Introduction">
       <style>{CSS}</style>
       <div className="hero-sticky">
-        <div className="hero-intro">
-          <p className="kicker eyebrow">{COPY.kicker}</p>
-          <h1>{COPY.title}</h1>
-          <p className="lead">{COPY.lead}</p>
-          <div className="links">
-            <a href="#live-projects">See the robot dog ↓</a>
-            {resumeUrl && <a href={resumeUrl} target="_blank" rel="noreferrer">View resume ↗</a>}
+        <div className="hero-intro" ref={introRef}>
+          <div className="intro-left">
+            <p className="kicker">{COPY.kicker}</p>
+            <h1>{COPY.title}</h1>
+          </div>
+          <div className="intro-right">
+            <p className="lead">{COPY.lead}</p>
+            {resumeUrl && <a className="hero-resume" href={resumeUrl} target="_blank" rel="noreferrer">View resume ↗</a>}
           </div>
         </div>
 
         <div className="hero-model" hidden={noGL}>
           <div className="hero-top">
             <span className="status"><i aria-hidden="true" /><span ref={statusRef}>Loading XRP…</span></span>
-            <span ref={countRef} />
+            <a className="skip" href="#live-projects">See the robot dog ↓</a>
+          </div>
+          <div className="count">
+            <b ref={countRef} />
+            <small>parts in place</small>
           </div>
           <canvas ref={canvasRef} className="hero-canvas" aria-hidden="true" />
 
