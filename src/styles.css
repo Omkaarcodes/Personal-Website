@@ -52,48 +52,51 @@ p { margin: 0; }
 .eyebrow { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .eyebrow::before { content: ""; width: 26px; height: 2px; background: var(--accent); flex-shrink: 0; }
 
-/* The intro stays legible while the XRP assembles in its own viewport. */
-.hero { height: 248svh; position: relative; }
-.hero-sticky {
-  position: sticky; top: 0; height: 100svh; min-height: 540px;
-  display: grid; align-items: center; grid-template-columns: 40% minmax(0, 1fr);
-  margin-inline: auto; width: min(1280px, 92%); padding-top: 56px;
+/* hero */
+.hero { height: 360vh; position: relative; }
+.hero-sticky { position: sticky; top: 0; width: 100%; max-width: 100vw; height: 100vh; height: 100svh; overflow: hidden; }
+.hero-canvas { position: absolute; inset: 0; width: 100%; max-width: 100%; height: 100%; display: block; }
+.hero-resume { pointer-events: auto; display: inline-block; margin-top: 18px; padding: 9px 13px; border: 1px solid currentColor; color: inherit; font-family: var(--display); font-size: 12px; text-decoration: none; transition: background-color .2s, color .2s; }
+.hero-resume:hover { background: var(--ink); color: var(--bg); }
+.hero-top { position: absolute; top: calc(72px + env(safe-area-inset-top, 0px)); left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding-inline: 24px; z-index: 22; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 12px; color: var(--muted); }
+.status i { width: 7px; height: 7px; background: var(--accent); display: inline-block; }
+.skip { font-size: 13px; text-decoration: none; color: var(--muted); }
+.skip:hover { color: var(--ink); }
+.count b { display: block; font-family: var(--display); font-size: 12px; font-weight: 500; }
+.count small { display: block; font-size: 12px; color: var(--muted); }
+.count { position: absolute; right: 24px; bottom: 26px; text-align: right; z-index: 22; }
+.hero-intro { position: absolute; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: space-between; padding: 56px max(24px, 4vw) 0; opacity: 0; visibility: hidden; pointer-events: none; }
+.intro-left h1 { font-size: clamp(2.6rem, 6.4vw, 5.6rem); line-height: 0.98; font-weight: 700; letter-spacing: -0.045em; max-width: 5.5em; margin-top: 14px; }
+.intro-right { max-width: min(24vw, 280px); }
+.lead { font-family: var(--display); font-weight: 500; font-size: clamp(14px, 1.35vw, 17px); line-height: 1.35; }
+@media (max-width: 900px) and (min-height: 541px), (max-width: 640px) {
+  .hero-intro { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 14px; padding: 0 20px 96px; }
+  .hero-intro::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(to top, var(--bg) 62%, transparent); z-index: -1; }
+  .intro-left h1 { font-size: clamp(26px, 8vw, 42px); max-width: none; margin-top: 8px; }
+  .intro-right { max-width: 580px; }
+  .lead { font-size: 15px; }
+  .hero-top { padding-inline: 20px; }
+  .count { display: none; }
 }
-.hero-intro { padding-left: min(3vw, 42px); }
-.hero-intro h1 { font-size: clamp(3.6rem, 6.6vw, 6rem); line-height: 1; letter-spacing: -0.06em; margin: 22px 0; max-width: 5.5em; }
-.lead { font-size: clamp(16px, 1.35vw, 20px); line-height: 1.55; max-width: 38ch; color: var(--muted); }
-.hero-intro .links { margin-top: 28px; }
-.hero-model { height: min(100%, 780px); min-height: 0; position: relative; }
-.hero-model::before {
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(var(--line) 1px, transparent 1px) center / 19px 19px;
-  mask-image: radial-gradient(ellipse, black 15%, transparent 72%);
+@media (max-width: 640px) and (max-height: 710px) {
+  .hero-intro { gap: 8px; }
+  .lead { font-size: 13px; }
+  .hero-resume { padding: 6px 10px; margin-top: 10px; }
 }
-.hero-canvas { position: absolute; width: 100%; height: 100%; display: block; }
-.hero-top { position: absolute; inset: 6% 6% auto; display: flex; justify-content: space-between; font: 12px var(--display); color: var(--muted); z-index: 1; }
-.status { display: flex; align-items: center; gap: 8px; }
-.status i { width: 7px; height: 7px; background: var(--accent); }
+@media (max-height: 540px) and (min-width: 641px) {
+  .hero-intro { padding: 60px 16px 54px; }
+  .intro-left h1 { font-size: 5.5vw; }
+  .intro-left .kicker { max-width: 21vw; font-size: 10px; }
+  .lead { font-size: 12px; line-height: 1.25; }
+  .hero-resume { padding: 4px 8px; margin-top: 6px; }
+  .count { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hero { height: 100vh; } html { scroll-behavior: auto; } }
+
 .hero.no-model { height: auto; }
-.no-model .hero-sticky { position: relative; height: auto; display: block; min-height: 0; padding: 150px 0 90px; width: min(1120px, 90%); }
-.no-model .hero-intro { padding: 0; }
-.no-model h1, .no-model .lead { max-width: 56ch; }
-@media (max-width: 800px) {
-  .hero-sticky { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); width: min(600px, 100%); min-height: 640px; }
-  .hero-intro { padding: clamp(24px, 5svh, 64px) 20px 0; }
-  .hero-intro h1 { max-width: none; font-size: clamp(28px, 8vw, 52px); margin: 12px 0; }
-  .hero-intro .links { margin-top: 14px; }
-  .lead { max-width: 55ch; font-size: 16px; }
-  .hero-model { height: 100%; }
-  .hero-top { top: 18px; inset-inline: 20px; font-size: 11px; }
-  .hero-canvas { height: calc(100% - 78px); top: 18px; }
-  .hero-model .xv-labels { top: 18px; bottom: 60px; }
-}
-@media (max-height: 540px), (max-width: 800px) and (max-height: 639px) {
-  .hero-sticky { top: calc(100svh - 540px); }
-  .hero-model .xv-dock { bottom: 6px; }
-}
-@media (max-width: 800px) and (max-height: 639px) { .hero-sticky { top: calc(100svh - 640px); } }
-@media (prefers-reduced-motion: reduce) { .hero { height: auto; } html { scroll-behavior: auto; } }
+.no-model .hero-sticky { height: auto; }
+.no-model .hero-intro { position: relative; padding-block: 140px 80px; opacity: 1; visibility: visible; }
 
 /* sections */
 .section { padding: 112px 0; }
