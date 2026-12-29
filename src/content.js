@@ -582,7 +582,8 @@ export const writeups = [
   },
   {
     slug: "outreach",
-    summary: "My high school cut its robotics program the year I arrived. I found a team in Jersey City, and I wanted other kids to get that chance earlier. I helped start workshops at the public library and taught Arduino at a summer camp. At Liberty Science Center, I put kids in the driver’s seat for a game of soccer with the same type of XRP robot I started with.",
+    headline: "“What do you think broke first?”",
+    summary: "That’s what I asked a kid at one of our Jersey City Public Library workshops when his catapult fell apart for the third time. He looked it over and got to work. Twenty-five minutes and a few rubber bands later, it launched.",
     title: "Outreach and teaching",
     cover: "/media/lsc-xrp-outreach.jpg",
     dates: "",
@@ -594,7 +595,7 @@ export const writeups = [
       "At Liberty Science Center, I organized a two-day robot soccer exhibit and led the programming and assembly of the XRP robots. More than 200 parents and children joined us.",
     ],
     media: [
-      { src: "/media/lsc-xrp-outreach.jpg", caption: "XRP robot soccer at Liberty Science Center." },
+      { src: "/media/lsc-xrp-outreach.jpg", caption: "At Liberty Science Center, kids played soccer with XRP robots like the one I started with in tenth grade." },
       { src: "/media/robot-wiring.jpg", caption: "Students driving through the LEGO maze." },
       { src: "/media/67fc92f49dc873ac859d-gallery-v1.webp", caption: "Reading a potentiometer with an Arduino Uno in Tinkercad." },
       { src: "/media/c2ced73e15cb055a1e70-gallery-v1.webp", caption: "Joining the Upendo United Foundation summer classroom by video call." },
