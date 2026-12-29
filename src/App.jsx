@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab from "./components/GasLab";
@@ -7,6 +7,7 @@ import { site, projects, processor, writeups } from "./content";
 const leadProject = projects.find((project) => project.featured);
 const leadStory = writeups.find((story) => story.slug === leadProject.id);
 const selectedProjects = projects.filter((project) => project !== leadProject);
+const Go2Report = lazy(() => import("./components/Go2Report"));
 
 function useTheme() {
   // Light by default. The moon/sun button switches, and the choice is remembered.
@@ -430,6 +431,7 @@ function DevelopmentLog({ project }) {
   return (
     <section className="dev-log" aria-labelledby="log-title">
       <h2 id="log-title">Development log</h2>
+      {project.logNote && <p>{project.logNote}</p>}
       <ol>
         {project.log.map(({ date, commit, file, title, detail }) => {
           const source = file ? `blob/${commit}/${file}` : `commit/${commit}`;
@@ -471,7 +473,7 @@ function DevelopmentTimeline({ milestones }) {
   );
 }
 
-function ProjectJourney({ project, media }) {
+function ProjectJourney({ project, media, figures }) {
   return (
     <div className="journey">
       <nav className="journey-index" aria-label="On this page">
@@ -483,10 +485,11 @@ function ProjectJourney({ project, media }) {
         {project.log?.length > 0 && <a href="#log-title">Development log</a>}
       </nav>
       <div className="journey-body">
-        {project.sections.map(({ heading, paragraphs, file, source, sourceRevision }, index) => (
+        {project.sections.map(({ heading, paragraphs, file, source, sourceRevision, figure }, index) => (
           <section className="project-note" key={heading} id={`chapter-${index + 1}`}>
             <h2>{heading}</h2>
             {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {figures?.[figure]}
             {file && (
               <a className="journey-source" href={source || `${project.links.github}/blob/${sourceRevision || project.revision}/${file}`}
                 target="_blank" rel="noreferrer">
@@ -525,7 +528,13 @@ function ProjectPage({ slug }) {
         <a className="back-link" href={`/#${backSection}`}>
           ← Back to {backLabel.toLowerCase()}
         </a>
-        {title ? (
+        {slug === "robot-dog" ? (
+          <Suspense fallback={<p role="status">Loading the robot dog writeup…</p>}>
+            <Go2Report project={entry} media={story.media}>
+              {(figures) => <ProjectJourney project={entry} figures={figures} />}
+            </Go2Report>
+          </Suspense>
+        ) : title ? (
           <article className="writeup">
             <span className="writeup-date">{entry?.dates || story?.dates}</span>
             <h1>{title}</h1>
