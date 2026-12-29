@@ -256,29 +256,6 @@ export const projects = [
         file: "README.md",
       },
     ],
-    logNote: "I ran the study from December 2025 through April 2026. The dates below refer to the August release of the simulator, data and analysis.",
-    log: [
-      {
-        date: "2026-08-12",
-        commit: "054f1c07aafc8864a6bda11547c1c8efee32b0ea",
-        file: "run_all_benchmarks.ps1",
-        title: "Publish the benchmark runner",
-        detail: "The PowerShell runner works through map and planner pairs, sets a seed, and saves checkpoints so a long batch can be inspected along the way.",
-      },
-      {
-        date: "2026-08-12",
-        commit: "054f1c07aafc8864a6bda11547c1c8efee32b0ea",
-        file: "data/research_results/raw_runs.csv",
-        title: "Publish the trial records",
-        detail: "The CSV preserves the map, start and goal, planner, completion flag, runtime and clearance for each trial. Some failed runs still have clearance values, so the completion flag matters.",
-      },
-      {
-        date: "2026-08-12",
-        commit: "3ac70e85cb4fc6ddf9e9ad7392ab098eda956f13",
-        title: "Document the comparison",
-        detail: "Recorded the group definitions, urban layouts and statistical tests in the project README.",
-      },
-    ],
   },
   {
     id: "amcraft",
@@ -482,17 +459,33 @@ export const writeups = [
   },
   {
     slug: "robot-pcb",
-    title: "Robot electronics PCB",
+    title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "A board for connectors, switches and status LEDs.",
+    summary: "Three views of a switch and indicator board in Altium Designer, from the printed labels down to the copper.",
     dates: "",
     writeup: [
-      "Designing these boards has taught me to treat wiring as an interface rather than an afterthought. I organized connectors, switches, and status LEDs so that the system could be understood while it was being built, tested, and repaired. The layout is an exercise in translating a messy physical system into something readable enough for another person to trust.",
+      "When I’m tracing a wire on a robot, I want to know where it lands and what it controls. I brought that same question to this circuit board. I grouped the connectors along the left edge and gave each switch a pair of red and green indicator connections.",
+      "The easiest way to read the layout is to pick one label and follow it across all three views. Look for MC near the bottom, just to the right of connector J4.",
     ],
     media: [
-      { src: "/media/pcb-render.png", caption: "Board render: labeled connectors, switches and LEDs." },
-      { src: "/media/pcb-layout-dark.png", caption: "Layout review of component placement and connections." },
-      { src: "/media/pcb-layout-blue.png", caption: "Switch, LED and connector routing." },
+      {
+        src: "/media/pcb-render.png",
+        caption: "Green PCB render with four mounting holes and white component labels.",
+        heading: "Reading the labels",
+        detail: "I labeled both ends of each switch connection IN and OUT. For the LEDs, I marked the color and polarity at the holes themselves. That way, someone holding the board can tell which lead goes where without opening the design file.",
+      },
+      {
+        src: "/media/pcb-layout-blue.png",
+        caption: "Red and blue traces on a dark background with the MC group at the bottom.",
+        heading: "Following a trace",
+        detail: "With the copper fill hidden, the thin lines are easier to follow. At the bottom left, two short red traces run from J4 to the MC switch pads. Above them, the routes from J1 fan out to several different groups.",
+      },
+      {
+        src: "/media/pcb-layout-dark.png",
+        caption: "Blue copper fill surrounding the same traces, pads and mounting holes.",
+        heading: "Seeing the gaps",
+        detail: "The blue area is a layer of copper. Look at the dark outlines around the pads near J4 and the four corner holes. Those gaps show where the copper stops, a detail that’s hard to see in the green render.",
+      },
     ],
   },
 ];
