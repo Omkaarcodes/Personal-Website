@@ -225,10 +225,17 @@ function ProjectMedia({ items }) {
     <div className="writeup-media">
       {items.map((m) => (
         <figure key={m.src}>
-          {isVideo(m)
+          {m.detail ? (
+            <a className="detail-image" href={m.src} target="_blank" rel="noreferrer" aria-label={`Open full image in a new tab — ${m.caption}`}>
+              <img src={m.src} alt={m.caption} loading="lazy" />
+              <span>Full image ↗</span>
+            </a>
+          ) : isVideo(m)
             ? <video src={m.src} poster={m.poster} controls playsInline preload="metadata" aria-label={m.caption} />
             : <img src={m.src} alt={m.caption} loading="lazy" />}
-          <figcaption>{m.caption}</figcaption>
+          <figcaption>
+            {m.detail ? <><h2>{m.heading}</h2><p>{m.detail}</p></> : m.caption}
+          </figcaption>
         </figure>
       ))}
     </div>
@@ -412,7 +419,6 @@ function DevelopmentLog({ project }) {
   return (
     <section className="dev-log" aria-labelledby="log-title">
       <h2 id="log-title">Development log</h2>
-      {project.logNote && <p>{project.logNote}</p>}
       <ol>
         {project.log.map(({ date, commit, file, title, detail }) => {
           const source = file ? `blob/${commit}/${file}` : `commit/${commit}`;
@@ -435,6 +441,25 @@ function DevelopmentLog({ project }) {
   );
 }
 
+function DevelopmentTimeline({ milestones }) {
+  return (
+    <section className="dev-log" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Development timeline</h2>
+      <ol>
+        {milestones.map(({ title, detail }, index) => (
+          <li key={title}>
+            <span className="kicker">Stage {String(index + 1).padStart(2, "0")}</span>
+            <div>
+              <h3>{title}</h3>
+              <p>{detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function ProjectJourney({ project, media }) {
   return (
     <div className="journey">
@@ -444,7 +469,7 @@ function ProjectJourney({ project, media }) {
           <a key={heading} href={`#chapter-${index + 1}`}>{heading}</a>
         ))}
         {media && <a href="#project-media">Photos and video</a>}
-        <a href="#log-title">Development log</a>
+        {project.log?.length > 0 && <a href="#log-title">Development log</a>}
       </nav>
       <div className="journey-body">
         {project.sections.map(({ heading, paragraphs, file, source, sourceRevision }, index) => (
@@ -503,6 +528,7 @@ function ProjectPage({ slug }) {
               </>
             )}
             {!entry && story && <ProjectMedia items={story.media} />}
+            {story?.milestones?.length > 0 && <DevelopmentTimeline milestones={story.milestones} />}
           </article>
         ) : <p>That project page doesn’t exist.</p>}
       </div>
