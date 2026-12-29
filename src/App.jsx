@@ -169,8 +169,6 @@ function CurrentWork() {
           <Showcase story={leadStory} />
           <div>
             <p>{leadProject.blurb}</p>
-            <p>{leadProject.challenge}</p>
-            <p>{leadProject.nextQuestion}</p>
             <ProjectLinks project={leadProject} />
           </div>
         </div>
