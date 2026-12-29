@@ -12,6 +12,7 @@ export const site = {
 export const projects = [
   {
     id: "robot-dog",
+    category: "Robotics & sensing",
     shortTitle: "Robot dog",
     title: "Robot dog Reality API integration",
     dates: "2026",
@@ -116,6 +117,7 @@ export const projects = [
   },
   {
     id: "paths",
+    category: "Algorithms & autonomy",
     demoLabel: "Path planning",
     demo: "paths", // shows the interactive path-planning demo inside this project
     title: "Benchmarking safety-oriented path planners",
@@ -171,6 +173,7 @@ export const projects = [
   },
   {
     id: "gas",
+    category: "Simulation & estimation",
     demoLabel: "Gas localization",
     demo: "gas", // shows the gas-source demo inside this project
     title: "Confined-space gas diffusion localization",
@@ -259,6 +262,7 @@ export const projects = [
   },
   {
     id: "amcraft",
+    category: "Software & education",
     title: "AMCraft",
     preview: {
       animation: "/media/amcraft.gif",
@@ -387,63 +391,22 @@ export const projects = [
 ];
 
 
-export const liveProjects = [
-  {
-    id: "digital-design-onboarding-f26",
-    title: "RV32I Processor Implementation",
-    status: "Integration & verification",
-    summary: "Building a small RV32I-style single-core processor that fetches instructions, executes the required instruction set, accesses SRAM, and halts cleanly on ebreak.",
-    current: "Connecting the CPU implementation through cpu_top.sv and validating the complete processor with the provided memory controller, SRAM wrappers, and testbench.",
-    next: "Run the smoke tests and full RTL tests through Cadence, then debug any integration or timing issues revealed by the processor testbench.",
-    stack: ["SystemVerilog", "Verilog", "Cadence"],
-    repo: "https://github.com/Omkaarcodes/Verilog-CPU",
-    actionItems: [
-      { label: "Connect the CPU modules through cpu_top.sv", done: true },
-      { label: "Verify SRAM timing, load/store handshakes, and register writeback", done: false },
-      { label: "Verify instruction fetch, decode, branches, and program-counter updates", done: false },
-      { label: "Confirm ebreak halts cleanly without extra memory operations", done: false },
-      { label: "Run smoke tests and inspect Cadence waveforms for integration issues", done: false },
-      { label: "Document the final design and verification results", done: false },
-    ],
-  },
-  {
-    id: "robot-dog-reality-api",
-    page: "robot-dog", // writeup page at /projects/robot-dog
-    title: "Robot dog Reality API integration",
-    status: "Complete",
-    summary: "Bridging a robot dog’s ROS localization and LiDAR data into a Reality API (a local shared-environment representation of the Georgia Tech Extended Reality Lab), visualized through a dashboard.",
-    current: "The dog client sends position and LiDAR data to the Reality API server, and the dashboard displays them in a model of the lab.",
-    next: "All checklist goals are complete.",
-    stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
-    repo: "https://github.com/LilG0053/RealityAPIServer",
-    actionItems: [
-      {
-        label: "Confirm the client connects and the dog appears in the dashboard",
-        done: true,
-      },
-      {
-        label: "Validate coordinate conversion and the server offset",
-        done: true,
-      },
-      {
-        label: "Stream and visualize LiDAR point-cloud data in the dashboard",
-        done: true,
-      },
-      {
-        label: "Verify heartbeat timeout behavior and resilience to connection issues",
-        done: true,
-      },
-      {
-        label: "Test invalid pose data and document latency, dropped messages, and offsets",
-        done: true,
-      },
-    ],
-  },
-];
+export const currentProject = {
+  title: "Building a RISC‑V processor",
+  summary: "On my robotics team, I wrote code to control motors. Now I want to know how a processor executes even one instruction. I’m building a single-core CPU in SystemVerilog that supports a subset of the RV32I instruction set.",
+  current: "Right now I’m checking memory timing. It takes several clock cycles to read from SRAM, and the CPU needs to wait until the data is ready.",
+  repo: "https://github.com/Omkaarcodes/Verilog-CPU",
+  actionItems: [
+    { label: "Connect the CPU modules through cpu_top.sv", done: true },
+    { label: "Verify SRAM timing, load/store handshakes, and register writeback", done: false },
+    { label: "Verify instruction fetch, decode, branches, and program-counter updates", done: false },
+    { label: "Confirm ebreak halts cleanly without extra memory operations", done: false },
+    { label: "Run smoke tests and inspect Cadence waveforms for integration issues", done: false },
+    { label: "Document the final design and verification results", done: false },
+  ],
+};
 
-// Each entry gets its own page at /projects/<slug>, linked from "Photos & media".
-// Put files in public/media. To add a project, copy one entry and edit it.
-// Leave dates as "" to hide it. Move an entry between the two lists to regroup it.
+// Match a featured project’s id to add media to its page.
 export const writeups = [
   {
     slug: "robot-dog",
@@ -459,9 +422,11 @@ export const writeups = [
   },
   {
     slug: "robot-pcb",
+    category: "Electronics design",
+    cardTitle: "Ground box PCB",
     title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "A ground station PCB for Georgia Tech Experimental Rocketry.",
+    summary: "A teammate and I designed the board that lets Georgia Tech Experimental Rocketry’s ground crew monitor six subsystems.",
     dates: "",
     writeup: [
       "Georgia Tech Experimental Rocketry (GTXR) is a student team within Georgia Tech’s Ramblin’ Rocket Club. Our goal is to be the first collegiate team to launch a two-stage rocket to the Kármán line, the boundary of space 100 km above Earth.",
@@ -503,12 +468,9 @@ export const writeups = [
       },
     ],
   },
-];
-
-// Earlier work, listed under "High school".
-export const highSchool = [
   {
     slug: "frc-9015",
+    category: "Robotics & controls",
     title: "FRC Team 9015",
     cover: "/media/robot-build.jpg",
     summary: "From wiring a wooden shooter prototype to programming autonomous routines and mentoring teammates.",
@@ -530,9 +492,10 @@ export const highSchool = [
   },
   {
     slug: "oscar",
+    category: "Electromechanical systems",
     title: "Oscar the Trashcan",
     cover: "/media/robot-repair.jpg",
-    summary: "A motorized lid driven by a linear actuator.",
+    summary: "I wired a relay and linear actuator into Oscar’s motor system so a button press could lift the lid.",
     dates: "",
     writeup: [
       "Added a linear actuator to Oscar's existing motor system and wired a 24V-to-5V relay interface, so a button press could raise and lower the lid.",
@@ -545,9 +508,9 @@ export const highSchool = [
   },
   {
     slug: "outreach",
+    summary: "My high school cut its robotics program the year I arrived. I found a team in Jersey City, and I wanted other kids to get that chance earlier. I helped start workshops at the public library and taught Arduino at a summer camp. At Liberty Science Center, I put kids in the driver’s seat for a game of soccer with the same type of XRP robot I started with.",
     title: "Outreach and teaching",
     cover: "/media/lsc-xrp-outreach.jpg",
-    summary: "How a homemade arcade console helped me plan an Arduino summer course.",
     dates: "",
     writeup: [
       "Elementary school kids would wander into our makerspace and ask about the “battle bots” we were building. I’d almost missed out on robotics when my school cut its program, and here were kids who wanted to get started years earlier than I had.",

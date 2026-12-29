@@ -9,19 +9,15 @@ const MODEL_URL = "/assets/xrp_parts (1).glb"; // tip: rename the file to xrp_pa
 const COPY = {
   kicker: "Computer Engineering @ Georgia Tech",
   title: "Hi, I’m Omkaar.",
-  lead: "I study Computer Engineering at Georgia Tech, and I design the systems that breathe life into machines. It all started with this robot you see here, in 10th grade.",
+  lead: "I started programming an XRP robot in tenth grade. Now I study embedded systems and computer architecture to understand what happens between a line of code and a turning wheel.",
 };
- 
-// Shown only when someone taps "About" in the toolbar, so the hero stays clean.
-// Rows with empty text are skipped. Swap the defaults for specifics (which
-// sensors, what data you logged, what you changed, what you learned): the
-// specifics are what turn "I experimented" into evidence.
+
 const ABOUT = {
   title: "About this robot",
   rows: [
     ["Platform", "XRP (eXperiential Robotics Platform), a small educational robot."],
-    ["Iteration", "Iterated on the build by adding distance sensors and servors for robot soccer, for example."],
-    ["Sensing", "Integrated sensor data from external sources like IR and ultrasonic sensors to test what the platform can do."],
+    ["Build", "I added distance sensors and servos for robot soccer."],
+    ["Sensing", "I tested how the robot responded to infrared and ultrasonic sensor readings."],
   ],
 };
  
@@ -67,6 +63,7 @@ const WIRES = [
 const VIEWS = [
   { id: "full", label: "Full" },
   { id: "mechanical", label: "Mechanical" },
+  { id: "electronics", label: "Electronics" },
   { id: "xray", label: "X-ray" },
 ];
 const GHOST = 0.13;
@@ -102,7 +99,7 @@ const CSS = `
 .xv-lbl[data-sel="true"] .xv-txt{background:var(--xv-on-bg);color:var(--xv-on-fg);border-color:transparent}
 .xv-tag:focus-visible{outline:2px solid var(--xv-accent);outline-offset:3px;border-radius:6px}
  
-.xv-dock{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:25;opacity:0;pointer-events:none}
+.xv-dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:25;opacity:0;visibility:hidden}
 .xv-card{max-width:min(340px,100%);padding:12px 14px;border-radius:10px;background:var(--xv-bg);border:1px solid var(--xv-line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--xv-fg);font:400 13px/1.45 system-ui,sans-serif}
 .xv-card header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
 .xv-card b{font-weight:650;font-size:14px}
@@ -117,10 +114,6 @@ const CSS = `
 .xv-sep{width:1px;height:16px;background:var(--xv-line);margin:0 4px}
 .xv-light{--xv-bg:rgba(255,255,255,.8);--xv-fg:#0e1a26;--xv-line:rgba(14,26,38,.16);--xv-hover:rgba(14,26,38,.07);--xv-on-bg:#0b3a5f;--xv-on-fg:#fff;--xv-accent:#0b3a5f;--xv-halo:rgba(11,58,95,.18)}
 .xv-dark{--xv-bg:rgba(16,22,30,.76);--xv-fg:#e8e6df;--xv-line:rgba(255,255,255,.16);--xv-hover:rgba(255,255,255,.08);--xv-on-bg:#f2b705;--xv-on-fg:#14110a;--xv-accent:#f2b705;--xv-halo:rgba(242,183,5,.2)}
-/* Page text sits above the model's labels. The text layers ignore the pointer so
-   clicks still reach a label tucked underneath; links stay clickable. */
-.hero-sticky .hero-top,.hero-sticky .hero-intro,.hero-sticky .hero-bottom{z-index:22;pointer-events:none}
-.hero-sticky .hero-top a,.hero-sticky .hero-intro a{pointer-events:auto}
 .xv-about{max-width:min(380px,100%)}
 .xv-about dl{margin:6px 0 10px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
 .xv-about dl>div{display:contents}
@@ -128,11 +121,14 @@ const CSS = `
 .xv-about dd{margin:0}
 .xv-link{display:inline-block;color:inherit;font:600 12px/1 ui-monospace,monospace;text-decoration:underline;text-underline-offset:3px}
 .xv-mobile-labels{display:none}
+@media (max-width:1200px){
+  .xv-bar{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;border-radius:12px}
+  .xv-bar button{min-width:0;padding:9px 2px;font-size:11px;white-space:nowrap}
+  .xv-sep{display:none}
+}
 @media (max-width:640px){
   .xv-dock{bottom:10px;width:calc(100% - 24px)}
-  .xv-bar{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px}
-  .xv-bar button{min-width:0;padding:9px 4px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .xv-sep{display:none}
+  .xv-bar button{font-size:clamp(9px,2.7vw,11px)}
   .xv-stem{width:12px}
   .xv-txt{max-width:112px;overflow:hidden;text-overflow:ellipsis}
   .xv-labels{display:none}
@@ -146,23 +142,18 @@ const CSS = `
 export default function Hero3D({ theme, resumeUrl }) {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
-  const introRef = useRef(null);
   const statusRef = useRef(null);
   const countRef = useRef(null);
-  const cueRef = useRef(null);
-  const cueSubRef = useRef(null);
   const dockRef = useRef(null);
   const labelEls = useRef([]);
   const themeRef = useRef(theme);
   const apiRef = useRef({});
   const uiRef = useRef({});
   const [noGL, setNoGL] = useState(false);
-  const [total, setTotal] = useState(0);
   const [defs, setDefs] = useState([]);
  
   const [view, setView] = useState("full");
   const [showLabels, setShowLabels] = useState(false);
-  const [showWires, setShowWires] = useState(false);
   const [exploded, setExploded] = useState(false);
   const [spin, setSpin] = useState(() =>
     typeof window === "undefined" ? true : !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -173,12 +164,8 @@ export default function Hero3D({ theme, resumeUrl }) {
   const [debug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("identify"));
  
   // the render loop reads UI state from a ref so toggles never rebuild the scene
-  uiRef.current = { view, showLabels, showWires, exploded, spin, identify, selected };
+  uiRef.current = { view, showLabels, exploded, spin, identify, selected };
 
-  const pickView = (id) => {
-    setView(id);
-  };
- 
   useEffect(() => {
     themeRef.current = theme;
     apiRef.current.applyPalette?.(theme);
@@ -193,6 +180,7 @@ export default function Hero3D({ theme, resumeUrl }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const section = sectionRef.current;
+    const stage = section.querySelector(".hero-sticky");
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -338,7 +326,7 @@ export default function Hero3D({ theme, resumeUrl }) {
           if (away.lengthSq() < 1e-6) away.set(rng() - 0.5, rng() - 0.3, rng() - 0.5);
           away.add(new THREE.Vector3(rng() - 0.5, rng() - 0.3, rng() - 0.5).multiplyScalar(0.35 * modelSize));
           away.normalize();
-          const mag = modelSize * (0.5 + rng() * 0.7);
+          const mag = modelSize * (0.42 + rng() * 0.46);
           const exp = away.multiplyScalar(mag);
           const expQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 6.28, rng() * 6.28, rng() * 6.28));
           parts.push({
@@ -388,16 +376,13 @@ export default function Hero3D({ theme, resumeUrl }) {
  
         applyPalette(themeRef.current);
  
-        shadow.scale.set(modelSize * 2.2, modelSize * 2.2, 1);
+        shadow.scale.set(modelSize * 1.12, modelSize * 1.12, 1);
         shadow.position.y = -dims[thinAxis] / 2 - modelSize * 0.01;
  
         setDefs(labelTargets.map((pt) => ({ i: pt.i, name: pt.mesh.name, info: pt.info, tag: !!pt.tag })));
-        setTotal(parts.length);
-        if (countRef.current) countRef.current.textContent = `00 / ${parts.length}`;
-        if (statusRef.current) statusRef.current.textContent = `${parts.length} parts, still in pieces`;
       },
       undefined,
-      (err) => console.error("Failed to load hero model", err)
+      () => { if (!disposed) setNoGL(true); }
     );
  
     // scratch vectors
@@ -413,23 +398,20 @@ export default function Hero3D({ theme, resumeUrl }) {
     };
  
     let last = performance.now(), t = 0, P = reduce ? 1 : 0;
-    let lastCount = -1, lastStatus = "", lastCue = "";
-    let spinAngle = 0, spinSpeed = 1, expl = 0, la = 1, wf = 0;
+    let lastCount = -1, lastStatus = "";
+    let spinAngle = 0, spinSpeed = reduce ? 0 : 1, expl = 0, la = 1, wf = 0;
  
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!visible || parts.length === 0) {
-        renderer.render(scene, camera);
-        return;
-      }
+      if (!visible || parts.length === 0) return;
       t += dt;
       const ui = uiRef.current;
       const selI = ui.selected != null && ui.selected < parts.length ? ui.selected : null;
  
       const rect = section.getBoundingClientRect();
-      const span = Math.max(1, rect.height - window.innerHeight);
+      const span = Math.max(1, rect.height - Math.min(stage.offsetHeight, window.innerHeight));
       const target = reduce ? 1 : clamp(-rect.top / (span * ASSEMBLE_END));
       P += (target - P) * (1 - Math.exp(-dt * 7));
       if (Math.abs(target - P) < 0.0005) P = target;
@@ -440,8 +422,8 @@ export default function Hero3D({ theme, resumeUrl }) {
       const k = 1 - Math.exp(-dt * 8);
       expl += ((ui.exploded ? 1 : 0) - expl) * k;
       la += ((ui.showLabels ? 1 : 0) - la) * k;
-      wf += ((ui.showWires ? 1 : 0) - wf) * k;
-      spinSpeed += ((ui.spin && ui.selected == null && !reduce ? 1 : 0) - spinSpeed) * k;
+      wf += ((ui.view === "electronics" ? 1 : 0) - wf) * k;
+      spinSpeed += ((ui.spin && ui.selected == null ? 1 : 0) - spinSpeed) * k;
       spinAngle += dt * 0.16 * spinSpeed;
  
       let count = 0;
@@ -479,7 +461,8 @@ export default function Hero3D({ theme, resumeUrl }) {
       const wireAlpha = wf * smooth((P - 0.85) / 0.12);
       for (const w of wires) {
         const on = wireAlpha > 0.01;
-        w.line.visible = w.pulse.visible = on;
+        w.line.visible = on;
+        w.pulse.visible = on && !reduce;
         if (!on) continue;
         endpoint(w.from, vA);
         endpoint(w.to, vB);
@@ -499,12 +482,11 @@ export default function Hero3D({ theme, resumeUrl }) {
       pulseMat.opacity = wireAlpha;
  
       const aspect = camera.aspect;
-      const fit = aspect < 1.15 ? Math.min(2.1, Math.pow(1.15 / aspect, 0.65)) : 1;
-      const dist = modelSize * (2.6 - 1.1 * easeInOut(P)) * fit;
-      camera.position.set(0, modelSize * (0.55 + P * 0.05), dist);
-      const lift = aspect < 0.9 ? modelSize * 0.4 * smooth(P) : 0;
-      camera.lookAt(0, -modelSize * 0.03 - lift, 0);
- 
+      const fit = Math.max(1, 1.15 / aspect);
+      const dist = modelSize * (3.7 - 1.85 * easeInOut(P)) * fit;
+      camera.position.set(0, modelSize * (0.74 + P * 0.15) * fit, dist);
+      camera.lookAt(0, 0, 0);
+
       shadow.material.opacity = (0.1 + 0.9 * smooth(P * 1.2)) * shadowBase;
       renderer.render(scene, camera);
  
@@ -532,29 +514,17 @@ export default function Hero3D({ theme, resumeUrl }) {
  
       if (count !== lastCount) {
         lastCount = count;
-        if (countRef.current) countRef.current.textContent = `${String(count).padStart(2, "0")} / ${parts.length}`;
+        if (countRef.current) countRef.current.textContent = `${String(count).padStart(2, "0")} / ${String(parts.length).padStart(2, "0")}`;
       }
-      const status = P < 0.02 ? `${parts.length} parts, still in pieces` : P < 0.98 ? "Assembling" : "Assembled";
+      const status = P < 0.02 ? "XRP · Scroll to assemble" : P < 0.98 ? "XRP · Assembling" : "XRP · Assembled";
       if (status !== lastStatus) {
         lastStatus = status;
         if (statusRef.current) statusRef.current.textContent = status;
       }
-      const cue = P < 0.98 ? "0" : "1";
-      if (cue !== lastCue) {
-        lastCue = cue;
-        if (cueRef.current) cueRef.current.textContent = cue === "0" ? "Scroll to build it" : "Now let's run some experiments";
-        if (cueSubRef.current) cueSubRef.current.textContent = cue === "0" ? "Every part has a place." : "Keep scrolling.";
-      }
-      if (introRef.current) {
-        const o = smooth((P - 0.8) / 0.15);
-        introRef.current.style.opacity = o.toFixed(3);
-        introRef.current.style.transform = `translateY(${((1 - o) * 14).toFixed(1)}px)`;
-        introRef.current.style.pointerEvents = "none";
-      }
       if (dockRef.current) {
         const d = smooth((P - 0.95) / 0.05);
         dockRef.current.style.opacity = d.toFixed(3);
-        dockRef.current.style.pointerEvents = d > 0.4 ? "auto" : "none";
+        dockRef.current.style.visibility = d > 0.4 ? "visible" : "hidden";
       }
     };
     raf = requestAnimationFrame(tick);
@@ -579,12 +549,26 @@ export default function Hero3D({ theme, resumeUrl }) {
   const labelText = (d) => (identify && !d.tag ? `#${d.i} · ${d.name || "(unnamed)"}` : d.info?.label || `#${d.i}`);
  
   return (
-    <section className="hero" ref={sectionRef} aria-label="Introduction">
+    <section className={noGL ? "hero no-model" : "hero"} ref={sectionRef} aria-label="Introduction">
       <style>{CSS}</style>
       <div className="hero-sticky">
-        {!noGL && <canvas ref={canvasRef} className="hero-canvas" aria-hidden="true" />}
- 
-        {!noGL && (
+        <div className="hero-intro">
+          <p className="kicker eyebrow">{COPY.kicker}</p>
+          <h1>{COPY.title}</h1>
+          <p className="lead">{COPY.lead}</p>
+          <div className="links">
+            <a href="#live-projects">Current work ↓</a>
+            {resumeUrl && <a href={resumeUrl} target="_blank" rel="noreferrer">View resume ↗</a>}
+          </div>
+        </div>
+
+        <div className="hero-model" hidden={noGL}>
+          <div className="hero-top">
+            <span className="status"><i aria-hidden="true" /><span ref={statusRef}>Loading XRP…</span></span>
+            <span ref={countRef} />
+          </div>
+          <canvas ref={canvasRef} className="hero-canvas" aria-hidden="true" />
+
           <div className={`xv-labels xv-${theme === "dark" ? "dark" : "light"}`}>
             {defs.map((d) => (
               <div
@@ -608,25 +592,7 @@ export default function Hero3D({ theme, resumeUrl }) {
               </div>
             ))}
           </div>
-        )}
- 
-        <div className="hero-top">
-          <span className="status"><i aria-hidden="true" /><span ref={statusRef}>Loading model…</span></span>
-          <a href="#work" className="skip">Skip to the work ↘</a>
-        </div>
- 
-        <div className="hero-intro" ref={introRef} style={noGL ? { opacity: 1 } : undefined}>
-          <div className="intro-left">
-            <p className="kicker">{COPY.kicker}</p>
-            <h1>{COPY.title}</h1>
-          </div>
-          <div className="intro-right">
-            <p className="lead">{COPY.lead}</p>
-            {resumeUrl && <a className="hero-resume" href={resumeUrl} target="_blank" rel="noreferrer">View resume ↗</a>}
-          </div>
-        </div>
- 
-        {!noGL && (
+
           <div className={`xv-dock xv-${theme === "dark" ? "dark" : "light"}`} ref={dockRef}>
             {about && !sel?.info && (
               <div className="xv-card xv-about" role="status">
@@ -639,7 +605,7 @@ export default function Hero3D({ theme, resumeUrl }) {
                     <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
                   ))}
                 </dl>
-                <a className="xv-link" href="#work">See the experiments ↘</a>
+                <a className="xv-link" href="#outreach">See the XRP at robot soccer ↓</a>
               </div>
             )}
             {sel?.info && (
@@ -672,7 +638,7 @@ export default function Hero3D({ theme, resumeUrl }) {
               <button type="button" aria-pressed={about} onClick={() => { setAbout((a) => !a); setSelected(null); }}>About</button>
               <span className="xv-sep" aria-hidden="true" />
               {VIEWS.map((v) => (
-                <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => pickView(v.id)}>
+                <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)}>
                   {v.label}
                 </button>
               ))}
@@ -682,16 +648,6 @@ export default function Hero3D({ theme, resumeUrl }) {
               <button type="button" aria-pressed={spin} onClick={() => setSpin((s) => !s)}>Spin</button>
               {debug && <button type="button" aria-pressed={identify} onClick={() => setIdentify((s) => !s)}>IDs</button>}
             </div>
-          </div>
-        )}
- 
-        <div className="hero-bottom">
-          <div className="cue">
-          
-          </div>
-          <div className="count">
-            <b ref={countRef}>{`00 / ${total}`}</b>
-            <small>parts in place</small>
           </div>
         </div>
       </div>

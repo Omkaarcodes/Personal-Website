@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab from "./components/GasLab";
-import { site, projects, liveProjects, writeups, highSchool } from "./content";
+import { site, projects, currentProject, writeups } from "./content";
 
 function useTheme() {
   // Light by default. The moon/sun button switches, and the choice is remembered.
@@ -19,20 +19,43 @@ function useTheme() {
   return [theme, toggle];
 }
 
+const sections = [
+  ["live-projects", "Now"],
+  ["work", "Selected projects"],
+  ["media", "Other projects"],
+  ["outreach", "Outreach"],
+  ["contact", "Contact"],
+];
+
 function Nav({ theme, toggle, home }) {
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef(null);
   return (
-    <header className="nav">
+    <header className="nav" onKeyDown={(event) => {
+      if (event.key === "Escape" && open) {
+        setOpen(false);
+        menuButton.current.focus();
+      }
+    }} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
       <div className="nav-in">
-        <a href={home ? "#top" : "/"} className="brand">Omkaar Sampigeadi</a>
-        <span className="nav-mid">Hi There! 👋</span>
-        <nav className="nav-links" aria-label="Primary">
+        <a href={home ? "#top" : "/"} className="brand" onClick={() => setOpen(false)}>Omkaar Sampigeadi</a>
+        <button className="nav-toggle" ref={menuButton} aria-expanded={open} aria-controls="sections"
+          onClick={() => setOpen(!open)}>{open ? "Close ×" : "Menu +"}</button>
+        <nav className={open ? "nav-mid is-open" : "nav-mid"} id="sections" aria-label="Sections">
+          {sections.map(([id, label]) => (
+            <a key={id} href={`${home ? "" : "/"}#${id}`} onClick={() => setOpen(false)}>{label}</a>
+          ))}
+        </nav>
+        <div className="nav-links">
           <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
           <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
           <span className="vr" aria-hidden="true" />
           <button className="icon-btn" onClick={toggle} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             {theme === "dark" ? "☀" : "☾"}
           </button>
-        </nav>
+        </div>
       </div>
     </header>
   );
@@ -125,96 +148,57 @@ function Simulation({ project, theme, pinned, active }) {
   );
 }
 
-function LiveProjectTracker() {
-  const [expandedProjects, setExpandedProjects] = useState(() => new Set());
-  const activeCount = liveProjects.filter((p) => p.status !== "Complete").length;
-
-  const toggleProject = (projectId) => {
-    setExpandedProjects((current) => {
-      const next = new Set(current);
-      if (next.has(projectId)) next.delete(projectId);
-      else next.add(projectId);
-      return next;
-    });
-  };
+function CurrentWork() {
+  const project = currentProject;
+  const done = project.actionItems.filter((item) => item.done).length;
 
   return (
-    <div className="tracker">
-      <div className="tracker-meta">
-        <span><i aria-hidden="true" />Updated December 2026</span>
-        <span>{activeCount} active {activeCount === 1 ? "project" : "projects"}</span>
+    <section id="live-projects" className="section current-work" aria-labelledby="now-title">
+      <div className="wrap">
+        <div className="current-layout">
+          <div>
+            <h2 className="kicker eyebrow" id="now-title">What I’m working on</h2>
+            <h3>{project.title}</h3>
+            <p>{project.summary}</p>
+            <p>{project.current}</p>
+            <div className="links">
+              <a href={project.repo} target="_blank" rel="noreferrer">View code ↗</a>
+            </div>
+          </div>
+          <figure className="instruction">
+            <figcaption><span>Example instruction</span><code>add x3, x1, x2</code></figcaption>
+            <svg viewBox="0 0 420 150" role="img" aria-label="The processor adds the values in registers x1 and x2, then writes the sum to register x3.">
+              <g fill="none" stroke="var(--accent)" strokeWidth="2">
+                <path d="M98 37h39l15 15h29M98 113h39l15-15h29M239 75h75" />
+                <path d="m306 68 8 7-8 7" />
+              </g>
+              <g fill="var(--surface)" stroke="currentColor" strokeWidth="1.5">
+                <rect x="22" y="16" width="76" height="42" rx="3" />
+                <rect x="22" y="92" width="76" height="42" rx="3" />
+                <rect x="316" y="54" width="82" height="42" rx="3" />
+                <path d="M181 24l58 24v54l-58 24V92l12-17-12-17Z" />
+              </g>
+              <g fill="currentColor" textAnchor="middle" fontSize="17">
+                <text x="60" y="43">x1</text><text x="60" y="119">x2</text>
+                <text x="215" y="82" fontSize="24">+</text><text x="357" y="81">x3</text>
+              </g>
+            </svg>
+            <p>Add the values in x1 and x2, then store the sum in x3.</p>
+          </figure>
+        </div>
+        <details className="verification">
+          <summary>Verification checklist <span>{done} of {project.actionItems.length} complete</span></summary>
+          <ul>
+            {project.actionItems.map(({ label, done }) => (
+              <li key={label}>
+                <span aria-label={done ? "Complete" : "Pending"} role="img">{done ? "✓" : "○"}</span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
-      <div className="tracker-list">
-        {liveProjects.map((project) => {
-          const isExpanded = expandedProjects.has(project.id);
-          const remainingItems = project.actionItems?.filter((item) => !item.done).length ?? 0;
-          return (
-            <article className={`tracker-card ${isExpanded ? "is-expanded" : ""}`} key={project.id}>
-              <div className="tracker-card-head">
-                <div>
-                  <span className="tracker-status"><i aria-hidden="true" />{project.status}</span>
-                  <h3>{project.title}</h3>
-                </div>
-                <button
-                  className="tracker-toggle"
-                  type="button"
-                  aria-expanded={isExpanded}
-                  aria-controls={`${project.id}-details`}
-                  onClick={() => toggleProject(project.id)}
-                >
-                  {isExpanded ? "Minimize" : "Maximize"}
-                  <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
-                </button>
-              </div>
-              <div className="tracker-preview">
-                <span className="tracker-preview-graphic" aria-hidden="true"><i /><i /><i /></span>
-                <span>{project.stack.slice(0, 2).join(" · ")}</span>
-              </div>
-              <p className="tracker-summary">{project.summary}</p>
-              <div
-                id={`${project.id}-details`}
-                className={`tracker-details-reveal ${isExpanded ? "is-expanded" : ""}`}
-                style={{ maxHeight: isExpanded ? "4000px" : "0px", opacity: isExpanded ? 1 : 0 }}
-              >
-                <dl className="tracker-details">
-                  <div><dt>Right now</dt><dd>{project.current}</dd></div>
-                  <div><dt>Next up</dt><dd>{project.next}</dd></div>
-                </dl>
-                <div className="chips">{project.stack.map((tool) => <span key={tool}>{tool}</span>)}</div>
-                <div className="links">
-                      {project.page && <a href={`/projects/${project.page}`}>Read the writeup →</a>}
-                      {project.repo && <a href={project.repo} target="_blank" rel="noreferrer">Repository ↗</a>}
-                    </div>
-                {project.actionItems && (
-                  <section className="verification" aria-labelledby={`${project.id}-actions-title`}>
-                    <div className="verification-head">
-                      <div>
-                        <span className="tracker-status"><i aria-hidden="true" />Project checklist</span>
-                        <h4 id={`${project.id}-actions-title`}>Remaining action items</h4>
-                      </div>
-                      <span className="verification-count">{remainingItems} remaining</span>
-                    </div>
-                    <ul className="action-list">
-                      {project.actionItems.map((item) => (
-                        <li className={item.done ? "done" : ""} key={item.label}>
-                          <span className="action-check" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                          <div className="action-body">
-                            <span className="action-label">{item.label}</span>
-                            {item.media && isExpanded && (isVideo(item.media)
-                              ? <video className="action-media" src={item.media.src} poster={item.media.poster} controls muted loop playsInline preload="metadata" aria-label={item.media.alt} />
-                              : <img className="action-media" src={item.media.src} alt={item.media.alt} loading="lazy" />)}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -325,13 +309,13 @@ function Work({ theme }) {
       style={{ "--steps": projects.length - 1 }} aria-labelledby="work-title">
       <div className="work-stage wrap" ref={stage}>
         <header className="work-head">
-          <h2 id="work-title">What I’ve built.</h2>
+          <h2 id="work-title">Selected projects.</h2>
           {fits && reduced && (
             <button className="work-motion" onClick={() => setOptIn(!optIn)}>
               {optIn ? "Show list" : "Enable scroll animation"}
             </button>
           )}
-          <a href="#media">Skip to archive ↓</a>
+          <a href="#media">Other projects ↓</a>
         </header>
         {pinned && (
           <nav className="work-index" aria-label="Selected projects">
@@ -352,7 +336,7 @@ function Work({ theme }) {
               <article key={project.id} className="feature" inert={active ? undefined : ""}
                 style={{ "--index": i }}>
                 <div className="feature-copy">
-                  <p className="kicker">{project.dates}</p>
+                  <p className="kicker eyebrow">{project.category}</p>
                   <h3>{project.title}</h3>
                   <p>{project.blurb}</p>
                   <div className="chips">{project.stack.map((tag) => <span key={tag}>{tag}</span>)}</div>
@@ -372,40 +356,44 @@ function Work({ theme }) {
   );
 }
 
-function LiveProjects() {
+const outreach = writeups.find((story) => story.slug === "outreach");
+const otherProjects = writeups.filter((story) => story !== outreach && !projects.some((p) => p.id === story.slug));
+
+function OtherProjects() {
   return (
-    <section id="live-projects" className="section alt">
+    <section id="media" className="section" aria-labelledby="other-title">
       <div className="wrap">
         <header className="sec-head">
-          <p className="kicker">In motion</p>
-          <h2>What I’m building now.</h2>
-          <p className="sec-copy">The projects I’ve been working on most recently.</p>
+          <h2 id="other-title">Other projects.</h2>
         </header>
-        <LiveProjectTracker />
+        <div className="story-grid">
+          {otherProjects.map((story) => (
+            <a className="story-link" href={`/projects/${story.slug}`} key={story.slug}>
+              <img src={story.cover} alt="" loading="lazy" />
+              <span className="kicker">{story.category}</span>
+              <h3>{story.cardTitle || story.title} →</h3>
+              <p>{story.summary}</p>
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-function Media() {
-  const stories = writeups.filter((story) => !projects.some((p) => p.id === story.slug));
+function Outreach() {
   return (
-    <section id="media" className="section">
-      <div className="wrap">
-        <header className="sec-head">
-          <p className="kicker">Visual archive</p>
-          <h2>From the workshop.</h2>
-        </header>
-        <div className="story-grid">
-          {[...stories, ...highSchool].map((story) => (
-            <a className="story-link" href={`/projects/${story.slug}`} key={story.slug}>
-              <img src={story.cover} alt="" loading="lazy" />
-              <span className="kicker">{highSchool.includes(story) ? "High school" : "Hardware"} · {story.media.length} items</span>
-              <h3>{story.title} ↗</h3>
-              <p>{story.summary}</p>
-            </a>
-          ))}
+    <section id="outreach" className="section alt" aria-labelledby="outreach-title">
+      <div className="wrap outreach-layout">
+        <div>
+          <p className="kicker eyebrow">{outreach.title}</p>
+          <h2 id="outreach-title">Beyond engineering.</h2>
+          <p>{outreach.summary}</p>
+          <div className="links">
+            <a href={`/projects/${outreach.slug}`}>Read about the workshops →</a>
+          </div>
         </div>
+        <img src={outreach.cover} alt={outreach.media[0].caption} loading="lazy" />
       </div>
     </section>
   );
@@ -496,7 +484,7 @@ function ProjectJourney({ project, media }) {
 
 // A page can come from a media writeup, a timeline project, or both (matching slug and id).
 function ProjectPage({ slug }) {
-  const story = [...writeups, ...highSchool].find((w) => w.slug === slug);
+  const story = writeups.find((w) => w.slug === slug);
   const entry = projects.find((p) => p.id === slug);
   const title = entry?.title || story?.title;
 
@@ -507,7 +495,9 @@ function ProjectPage({ slug }) {
   return (
     <section className="section">
       <div className="wrap">
-        <a className="back-link" href={entry ? "/#work" : "/#media"}>← Back to projects</a>
+        <a className="back-link" href={entry ? "/#work" : story === outreach ? "/#outreach" : "/#media"}>
+          ← Back to {entry ? "selected projects" : story === outreach ? "outreach" : "other projects"}
+        </a>
         {title ? (
           <article className="writeup">
             <span className="writeup-date">{entry?.dates || story?.dates}</span>
@@ -614,7 +604,7 @@ function ContactTerminal({ open }) {
         <span className="terminal-dots" aria-hidden="true"><i /><i /><i /></span>
         <span>contact.sh</span>
       </div>
-      <div className="terminal-screen" aria-live="polite">
+      <div className="terminal-screen" aria-live="polite" ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }}>
         <div className="terminal-line terminal-muted">Last login: today · omkaar@portfolio</div>
         <div className="terminal-line">Hi! I’m Omkaar’s contact terminal.</div>
         <div className="terminal-line">Ask for a link or type <button type="button" className="terminal-command" onClick={() => { setInput("--help"); inputRef.current?.focus(); }}>--help</button> to see what’s available.</div>
@@ -652,45 +642,24 @@ function Contact() {
   const [terminalOpen, setTerminalOpen] = useState(false);
 
   return (
-    <section id="contact" className="contact-wrap">
-      <div className={`contact-widget ${terminalOpen ? "is-open" : ""}`}>
-        <div className="mobile-contact" aria-label="Contact information">
-          <b>Contact Omkaar</b>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
-          <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
-          <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
-          {site.resume && <a href={site.resume} target="_blank" rel="noreferrer">Resume ↗</a>}
-        </div>
-        {terminalOpen && (
-          <div id="contact-terminal" className="contact-popover">
-            <div className="contact-popover-head">
-              <span>
-                <b>About me / contact</b>
-                <small>Ask for my links or resume</small>
-              </span>
-              <button type="button" onClick={() => setTerminalOpen(false)} aria-label="Close contact terminal">×</button>
-            </div>
-            <ContactTerminal open={terminalOpen} />
+    <section id="contact" className="section" aria-labelledby="contact-title">
+      <div className="wrap">
+        <div className="contact-row">
+          <h2 id="contact-title">Get in touch.</h2>
+          <div className="links">
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+            <a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+            <a href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+            <a href={site.resume} target="_blank" rel="noreferrer">Resume ↗</a>
           </div>
-        )}
-        <button
-          className="contact-launcher"
-          type="button"
-          aria-expanded={terminalOpen}
-          aria-controls="contact-terminal"
-          onClick={() => setTerminalOpen((open) => !open)}
-        >
-          <span className="contact-launcher-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" role="presentation">
-              <path d="M5 5.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 3v-3H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
-              <path d="M7.5 10h9M7.5 13h5" />
-            </svg>
-          </span>
-          <span>
-            <b>{terminalOpen ? "Close contact" : "For More Information & Contact"}</b>
-            <small>{terminalOpen ? "Return to the page" : "Get my links, resume, and info"}</small>
-          </span>
-        </button>
+          <button className="terminal-toggle" type="button" aria-expanded={terminalOpen}
+            aria-controls="contact-terminal" onClick={() => setTerminalOpen(!terminalOpen)}>
+            {terminalOpen ? "Close terminal ×" : ">_ Open terminal"}
+          </button>
+        </div>
+        <div id="contact-terminal" hidden={!terminalOpen}>
+          {terminalOpen && <ContactTerminal open={terminalOpen} />}
+        </div>
       </div>
     </section>
   );
@@ -713,9 +682,10 @@ export default function App() {
         {slug ? <ProjectPage slug={slug} /> : (
           <>
             <Hero3D theme={theme} resumeUrl={site.resume} />
+            <CurrentWork />
             <Work theme={theme} />
-            <Media />
-            <LiveProjects />
+            <OtherProjects />
+            <Outreach />
             <Contact />
           </>
         )}
