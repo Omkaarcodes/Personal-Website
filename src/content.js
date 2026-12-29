@@ -16,9 +16,7 @@ export const projects = [
     category: "Robot localization",
     title: "Where did the robot dog start?",
     dates: "October–December 2026",
-    blurb: "I could see our Unitree Go2 across the lab. On the dashboard it was about 11 meters away from where I thought it stood.",
-    challenge: "At Georgia Tech’s Extended Reality Lab, I built a system that matches the dog’s LiDAR scans to a floor plan. When a short scan fits two corners equally well, the system keeps both guesses until the dog walks far enough to tell them apart.",
-    nextQuestion: "With a full view in simulation, my system placed the dog within 9 cm on all 156 starts. On hardware, all four runs produced similar estimates, but none passed every check. I’m setting up a Hesai X16 to see if a clearer view of the walls helps.",
+    blurb: "At Georgia Tech’s ADC XR Makerspace, I use ROS 2 to stream LiDAR scans from a Unitree Go2 robot dog. I’m matching those scans to a floor plan to estimate the dog’s starting position and heading.",
     stack: ["ROS 2", "Python", "LiDAR", "Particle filters", "D* Lite"],
     links: { github: "https://github.com/LilG0053/RealityAPIServer" },
     introduction: "The dashboard showed how far our Unitree Go2 walked and when it turned. On one run, it put the dog about 11 meters from where I could see it standing. I wanted to carry it to any corner of the lab, switch it on and have it figure out where it was.",
@@ -33,7 +31,7 @@ export const projects = [
       {
         heading: "Getting the Go2 on screen",
         paragraphs: [
-          "At Georgia Tech’s Extended Reality Lab, I work on the Reality API server team. Our dashboard puts several robots on a shared floor plan. A TurtleBot and a Unitree Go2 can report their motion over WebSockets, but each has its own idea of where the room begins.",
+          "At Georgia Tech’s ADC XR Makerspace, I work on the Reality API server team. Our dashboard puts several robots on a shared floor plan. A TurtleBot and a Unitree Go2 can report their motion over WebSockets, but each has its own idea of where the room begins.",
           "In October I adapted a ROS 2 client for the dog and taught the server to read its messages. I sent just the position and orientation first. Together they’re called a pose. Starting small helped me trace a mismatch in the Protobuf messages before I added thousands of LiDAR points to each update.",
           "The first point cloud refreshed about five times a second. If the dog turned between scans, pairing an old scan with a new heading could make the walls swing. I gave poses and scans separate queues, paired each incoming scan with the latest available pose and moved the expensive point processing to a worker thread. A fresh scan could replace a waiting one instead of joining a backlog.",
           "We merged the integration on November 8. I could follow a walk across the screen. I still couldn’t pick the robot up, put it in another corner and trust the dot on the map. Any obstacle the dog saw would land in the wrong place too.",
