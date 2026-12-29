@@ -461,11 +461,10 @@ export const writeups = [
     slug: "robot-pcb",
     title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "Inside my rocket club’s ground box, a PCB lets mission control monitor the rocket’s subsystems.",
+    summary: "A custom PCB for GTXR’s rocket ground station.",
     dates: "",
     writeup: [
-      "A teammate and I designed this PCB for our rocket club’s ground box. It gives mission control a way to check the status of the nose cone, sustainer and flight computer and to shunt individual subsystems from the ground station.",
-      "What stands out to me is how much of the ground box’s interface you can see in the bare board. Each group has a switch and a pair of red and green indicator connections. These three views from Altium Designer show how that pattern carries through the labels, traces and copper fill.",
+      "A teammate and I designed GTXR’s ground box PCB so mission control could monitor and shunt six rocket subsystems independently. Each has its own switch and status lights.",
     ],
     milestones: [
       {
@@ -481,28 +480,25 @@ export const writeups = [
         detail: "For the second review, we looked closely at the paths the traces took across the board. The feedback focused on sharp bends and spots where we’d routed power traces too close together.",
       },
       {
-        title: "From Altium to a physical board",
-        detail: "After the two reviews, we had the custom PCB fabricated. The three views above show the Altium design behind the physical board.",
+        title: "Fabrication",
+        detail: "After both reviews, we had the custom board fabricated.",
       },
     ],
     media: [
       {
         src: "/media/pcb-render.png",
-        caption: "Green PCB render with four mounting holes and white component labels.",
-        heading: "Reading the labels",
-        detail: "The white text on the board identifies each subsystem. The same short name appears beside its switch and both LED positions, so it’s easy to see which indicators belong together.",
+        caption: "The board render shows the printed labels for each switch and its red and green status LEDs.",
+        fullSize: true,
       },
       {
         src: "/media/pcb-layout-blue.png",
-        caption: "Red and blue traces on a dark background with the MC group at the bottom.",
-        heading: "Following a trace",
-        detail: "The dark background brings out the red and blue traces. The indicator groups repeat in rows, but the paths back to the connectors vary. The busiest part of the layout is the cluster near the upper left.",
+        caption: "With the copper fill hidden, red and blue traces show the routing on the two board layers.",
+        fullSize: true,
       },
       {
         src: "/media/pcb-layout-dark.png",
-        caption: "Blue copper fill surrounding the same traces, pads and mounting holes.",
-        heading: "Seeing the gaps",
-        detail: "The blue area is a layer of copper. Look at the dark outlines around the pads near J4 and the four corner holes. Those gaps show where the copper stops, a detail that’s hard to see in the green render.",
+        caption: "The blue copper fill reveals the clearances around the pads and four mounting holes.",
+        fullSize: true,
       },
     ],
   },
