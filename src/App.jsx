@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import Hero3D from "./components/Hero3D";
 import PathLab from "./components/PathLab";
 import GasLab from "./components/GasLab";
-import { site, projects, currentProject, writeups } from "./content";
+import { site, projects, processor, writeups } from "./content";
+
+const leadProject = projects.find((project) => project.featured);
+const leadStory = writeups.find((story) => story.slug === leadProject.id);
+const selectedProjects = projects.filter((project) => project !== leadProject);
 
 function useTheme() {
   // Light by default. The moon/sun button switches, and the choice is remembered.
@@ -20,7 +24,7 @@ function useTheme() {
 }
 
 const sections = [
-  ["live-projects", "Now"],
+  ["live-projects", "Robot dog"],
   ["work", "Selected projects"],
   ["media", "Other projects"],
   ["outreach", "Outreach"],
@@ -99,17 +103,21 @@ function ProjectPreview({ preview, metrics, active }) {
   );
 }
 
-function Showcase({ story, active }) {
-  const video = useRef(null);
+function Showcase({ story }) {
+  const gallery = useRef(null);
   useEffect(() => {
-    if (!active) video.current?.pause();
-  }, [active]);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) entry.target.querySelector("video")?.pause();
+    });
+    observer.observe(gallery.current);
+    return () => observer.disconnect();
+  }, []);
   const [index, setIndex] = useState(0);
   const item = story.media[index];
   return (
-    <figure className="showcase">
+    <figure className="showcase" ref={gallery}>
       {isVideo(item)
-        ? <video ref={video} key={item.src} controls playsInline preload="metadata" src={item.src} aria-label={item.caption} />
+        ? <video key={item.src} controls playsInline poster={item.poster} preload={item.poster ? "none" : "metadata"} src={item.src} aria-label={item.caption} />
         : <img src={item.src} alt={item.caption} loading="lazy" />}
       <figcaption>
         <span aria-live="polite">{index + 1} / {story.media.length} · {item.caption}</span>
@@ -149,56 +157,75 @@ function Simulation({ project, theme, pinned, active }) {
 }
 
 function CurrentWork() {
-  const project = currentProject;
-  const done = project.actionItems.filter((item) => item.done).length;
-
   return (
     <section id="live-projects" className="section current-work" aria-labelledby="now-title">
       <div className="wrap">
         <div className="current-layout">
+          <header>
+            <p className="kicker eyebrow">Current focus · {leadProject.category}</p>
+            <h2 id="now-title">{leadProject.title}</h2>
+          </header>
+          <Showcase story={leadStory} />
           <div>
-            <h2 className="kicker eyebrow" id="now-title">What I’m working on</h2>
-            <h3>{project.title}</h3>
-            <p>{project.summary}</p>
-            <p>{project.current}</p>
-            <div className="links">
-              <a href={project.repo} target="_blank" rel="noreferrer">View code ↗</a>
-            </div>
+            <p>{leadProject.blurb}</p>
+            <p>{leadProject.challenge}</p>
+            <p>{leadProject.nextQuestion}</p>
+            <ProjectLinks project={leadProject} />
           </div>
-          <figure className="instruction">
-            <figcaption><span>Example instruction</span><code>add x3, x1, x2</code></figcaption>
-            <svg viewBox="0 0 420 150" role="img" aria-label="The processor adds the values in registers x1 and x2, then writes the sum to register x3.">
-              <g fill="none" stroke="var(--accent)" strokeWidth="2">
-                <path d="M98 37h39l15 15h29M98 113h39l15-15h29M239 75h75" />
-                <path d="m306 68 8 7-8 7" />
-              </g>
-              <g fill="var(--surface)" stroke="currentColor" strokeWidth="1.5">
-                <rect x="22" y="16" width="76" height="42" rx="3" />
-                <rect x="22" y="92" width="76" height="42" rx="3" />
-                <rect x="316" y="54" width="82" height="42" rx="3" />
-                <path d="M181 24l58 24v54l-58 24V92l12-17-12-17Z" />
-              </g>
-              <g fill="currentColor" textAnchor="middle" fontSize="17">
-                <text x="60" y="43">x1</text><text x="60" y="119">x2</text>
-                <text x="215" y="82" fontSize="24">+</text><text x="357" y="81">x3</text>
-              </g>
-            </svg>
-            <p>Add the values in x1 and x2, then store the sum in x3.</p>
-          </figure>
         </div>
-        <details className="verification">
-          <summary>Verification checklist <span>{done} of {project.actionItems.length} complete</span></summary>
-          <ul>
-            {project.actionItems.map(({ label, done }) => (
-              <li key={label}>
-                <span aria-label={done ? "Complete" : "Pending"} role="img">{done ? "✓" : "○"}</span>
-                {label}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <ProcessorProject project={processor} />
       </div>
     </section>
+  );
+}
+
+function ProcessorProject({ project }) {
+  const done = project.actionItems.filter((item) => item.done).length;
+  return (
+    <article className="processor">
+      <div className="processor-layout">
+        <div>
+          <p className="kicker eyebrow">Microarchitecture</p>
+          <h3>{project.title}</h3>
+          <p>{project.summary}</p>
+          <p>{project.current}</p>
+          <div className="links">
+            <a href={project.repo} target="_blank" rel="noreferrer">View code ↗</a>
+          </div>
+        </div>
+        <figure className="instruction">
+          <figcaption><span>Example instruction</span><code>add x3, x1, x2</code></figcaption>
+          <svg viewBox="0 0 420 150" role="img" aria-label="The processor adds the values in registers x1 and x2, then writes the sum to register x3.">
+            <g fill="none" stroke="var(--accent)" strokeWidth="2">
+              <path d="M98 37h39l15 15h29M98 113h39l15-15h29M239 75h75" />
+              <path d="m306 68 8 7-8 7" />
+            </g>
+            <g fill="var(--surface)" stroke="currentColor" strokeWidth="1.5">
+              <rect x="22" y="16" width="76" height="42" rx="3" />
+              <rect x="22" y="92" width="76" height="42" rx="3" />
+              <rect x="316" y="54" width="82" height="42" rx="3" />
+              <path d="M181 24l58 24v54l-58 24V92l12-17-12-17Z" />
+            </g>
+            <g fill="currentColor" textAnchor="middle" fontSize="17">
+              <text x="60" y="43">x1</text><text x="60" y="119">x2</text>
+              <text x="215" y="82" fontSize="24">+</text><text x="357" y="81">x3</text>
+            </g>
+          </svg>
+          <p>Add the values in x1 and x2, then store the sum in x3.</p>
+        </figure>
+      </div>
+      <details className="verification">
+        <summary>Verification checklist <span>{done} of {project.actionItems.length} complete</span></summary>
+        <ul>
+          {project.actionItems.map(({ label, done }) => (
+            <li key={label}>
+              <span aria-label={done ? "Complete" : "Pending"} role="img">{done ? "✓" : "○"}</span>
+              {label}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </article>
   );
 }
 
@@ -271,7 +298,7 @@ function Work({ theme }) {
       const { start, travel } = getWorkRange(root, panel);
       const progress = Math.min(1, Math.max(0, (window.scrollY - start) / travel));
       root.style.setProperty("--progress", progress);
-      const position = progress * (projects.length - 1);
+      const position = progress * (selectedProjects.length - 1);
       const nearest = Math.round(position);
       setCurrent(nearest);
 
@@ -301,12 +328,12 @@ function Work({ theme }) {
 
   function jump(index) {
     const { start, travel } = getWorkRange(section.current, stage.current);
-    window.scrollTo({ top: start + travel * index / (projects.length - 1), behavior: "instant" });
+    window.scrollTo({ top: start + travel * index / (selectedProjects.length - 1), behavior: "instant" });
   }
 
   return (
     <section id="work" className={`section alt${pinned ? " pinned" : ""}`} ref={section}
-      style={{ "--steps": projects.length - 1 }} aria-labelledby="work-title">
+      style={{ "--steps": selectedProjects.length - 1 }} aria-labelledby="work-title">
       <div className="work-stage wrap" ref={stage}>
         <header className="work-head">
           <h2 id="work-title">Selected projects.</h2>
@@ -319,7 +346,7 @@ function Work({ theme }) {
         </header>
         {pinned && (
           <nav className="work-index" aria-label="Selected projects">
-            {projects.map((project, i) => (
+            {selectedProjects.map((project, i) => (
               <button key={project.id} aria-label={project.title} aria-current={current === i ? "step" : undefined}
                 onClick={() => jump(i)}>
                 <span>{String(i + 1).padStart(2, "0")}</span>
@@ -329,8 +356,7 @@ function Work({ theme }) {
           </nav>
         )}
         <div className="work-panels">
-          {projects.map((project, i) => {
-            const story = writeups.find((w) => w.slug === project.id);
+          {selectedProjects.map((project, i) => {
             const active = !pinned || current === i;
             return (
               <article key={project.id} className="feature" inert={active ? undefined : ""}
@@ -343,7 +369,6 @@ function Work({ theme }) {
                   <ProjectLinks project={project} />
                 </div>
                 <div className="feature-visual">
-                  {story?.media.length > 0 && <Showcase story={story} active={active} />}
                   {project.preview && <ProjectPreview preview={project.preview} metrics={project.metrics} active={active} />}
                   {project.demo && <Simulation project={project} theme={theme} pinned={pinned} active={active} />}
                 </div>
@@ -487,6 +512,8 @@ function ProjectPage({ slug }) {
   const story = writeups.find((w) => w.slug === slug);
   const entry = projects.find((p) => p.id === slug);
   const title = entry?.title || story?.title;
+  const backSection = entry?.featured ? "live-projects" : entry ? "work" : story === outreach ? "outreach" : "media";
+  const backLabel = sections.find(([id]) => id === backSection)[1];
 
   useEffect(() => {
     if (title) document.title = `${title} — ${site.name}`;
@@ -495,8 +522,8 @@ function ProjectPage({ slug }) {
   return (
     <section className="section">
       <div className="wrap">
-        <a className="back-link" href={entry ? "/#work" : story === outreach ? "/#outreach" : "/#media"}>
-          ← Back to {entry ? "selected projects" : story === outreach ? "outreach" : "other projects"}
+        <a className="back-link" href={`/#${backSection}`}>
+          ← Back to {backLabel.toLowerCase()}
         </a>
         {title ? (
           <article className="writeup">

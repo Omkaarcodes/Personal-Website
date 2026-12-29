@@ -8,19 +8,21 @@ export const site = {
   resume: "/media/Omkaar_Resume.pdf",
 };
 
-// Listed newest first (by start date). Put new projects at the top.
+// The lead project gets its own section above the scrolling projects.
 export const projects = [
   {
     id: "robot-dog",
-    category: "Robotics & sensing",
-    shortTitle: "Robot dog",
-    title: "Robot dog Reality API integration",
+    featured: true,
+    category: "Robot localization",
+    title: "Tracking a robot dog in 3D",
     dates: "2026",
-    blurb: "I streamed position and LiDAR data from a Unitree Go2 into a 3D model of the lab so you can follow the robot as it moves.",
+    blurb: "I stream a Unitree Go2’s position and LiDAR scans into a live 3D map of Georgia Tech’s Extended Reality Lab.",
+    challenge: "When the dog turns, the walls should stay put. Pairing an old scan with a new heading can make them appear to move. I matched each scan to the latest pose available when it arrived.",
+    nextQuestion: "Now I’m asking how reliably the dog can find its starting position by matching those scans to the lab’s floor plan.",
     stack: ["Python", "ROS 2", "WebSockets", "Protobuf"],
     links: { github: "https://github.com/LilG0053/RealityAPIServer" },
     outcome: "I got live pose and LiDAR data into the lab dashboard. The first working point cloud refreshed at about 5 Hz.",
-    introduction: "I could watch the Unitree Go2 walk across the lab. I wanted someone looking at the Reality API dashboard to be able to follow the same walk and see the walls the robot was sensing. That gave me two jobs at GTXR Robotics. First I had to get the robot’s data into a shared 3D room. Then I had to work out where the robot’s own map fit inside that room.",
+    introduction: "I could watch the Unitree Go2 walk across the lab. I wanted someone looking at the Reality API dashboard to be able to follow the same walk and see the walls the robot was sensing. That gave me two jobs at Georgia Tech’s Extended Reality Lab. First I had to get the robot’s data into a shared 3D room. Then I had to work out where the robot’s own map fit inside that room.",
     revision: "c59271bd50a0a2cfd92538d18b1a5b5e0276cc30",
     sections: [
       {
@@ -391,10 +393,10 @@ export const projects = [
 ];
 
 
-export const currentProject = {
+export const processor = {
   title: "Building a RISC‑V processor",
-  summary: "On my robotics team, I wrote code to control motors. Now I want to know how a processor executes even one instruction. I’m building a single-core CPU in SystemVerilog that supports a subset of the RV32I instruction set.",
-  current: "Right now I’m checking memory timing. It takes several clock cycles to read from SRAM, and the CPU needs to wait until the data is ready.",
+  summary: "My first Go2 dashboard refreshed about five times a second. In a separate project, I’m exploring timing one clock cycle at a time. I’m building a single-core processor in SystemVerilog that supports a subset of RV32I instructions.",
+  current: "A memory read takes several cycles. I’m checking that the CPU waits for the data before using it.",
   repo: "https://github.com/Omkaarcodes/Verilog-CPU",
   actionItems: [
     { label: "Connect the CPU modules through cpu_top.sv", done: true },
@@ -415,8 +417,8 @@ export const writeups = [
     summary: "LiDAR mapping and position data from a Unitree Go2.",
     dates: "2026",
     media: [
+      { src: "/media/Robot Dog Moving.mp4", poster: "/media/go2-lab.webp", caption: "The Unitree Go2 in the lab." },
       { src: "/media/LIDAR Map Dog.jpg", caption: "LiDAR point cloud from the Unitree Go2." },
-      { src: "/media/Robot Dog Moving.mp4", caption: "The Unitree Go2 in the lab." },
       { src: "/media/Position Trasmission Logs.mp4", caption: "Position data being transmitted from the dog." },
     ],
   },

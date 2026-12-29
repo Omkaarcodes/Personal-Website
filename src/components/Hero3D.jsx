@@ -9,7 +9,7 @@ const MODEL_URL = "/assets/xrp_parts (1).glb"; // tip: rename the file to xrp_pa
 const COPY = {
   kicker: "Computer Engineering @ Georgia Tech",
   title: "Hi, I’m Omkaar.",
-  lead: "I started programming an XRP robot in tenth grade. Now I study embedded systems and computer architecture to understand what happens between a line of code and a turning wheel.",
+  lead: "I started with an XRP robot in tenth grade. Today I’m working on how a robot dog finds its place in a room. I study embedded systems and processor microarchitecture to understand how robots keep up with the world around them.",
 };
 
 const ABOUT = {
@@ -557,7 +557,7 @@ export default function Hero3D({ theme, resumeUrl }) {
           <h1>{COPY.title}</h1>
           <p className="lead">{COPY.lead}</p>
           <div className="links">
-            <a href="#live-projects">Current work ↓</a>
+            <a href="#live-projects">See the robot dog ↓</a>
             {resumeUrl && <a href={resumeUrl} target="_blank" rel="noreferrer">View resume ↗</a>}
           </div>
         </div>
