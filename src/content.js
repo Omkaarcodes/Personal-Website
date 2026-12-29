@@ -115,6 +115,61 @@ export const projects = [
     ],
   },
   {
+    id: "paths",
+    demoLabel: "Path planning",
+    demo: "paths", // shows the interactive path-planning demo inside this project
+    title: "Benchmarking safety-oriented path planners",
+    dates: "Dec 2025 – Apr 2026",
+    blurb: "I compared four FOAM variants with nine other planners across 4,081 simulated runs to see how much space they left around obstacles.",
+    stack: ["Python", "NumPy", "Matplotlib", "Bash", "PowerShell"],
+    links: { paper: "", github: "https://github.com/Omkaarcodes/PathBench-FOAM-Benchmark" },
+    outcome: "Across 2,963 successful runs, median obstacle clearance was 1.810 for FOAM and 1.558 for the other planners.",
+    introduction: "I wanted to take on a path-planning project. I started with a question I could answer by looking at two routes on the same map. If both planners reach the destination, how do I decide which route I’d rather give a robot? One might cut close to every corner. The other might leave the robot room to drift a little before it hits anything.",
+    revision: "3ac70e85cb4fc6ddf9e9ad7392ab098eda956f13",
+    sections: [
+      {
+        heading: "Turning that question into an experiment",
+        paragraphs: [
+          "I used PathBench so I could put different algorithms on the same maps and collect their routes in one format. A* gave me a familiar grid search. RRT gave me a planner that samples points and grows a tree toward them. I wanted to see what would change if the planner explicitly represented how much open space surrounded each point.",
+          "That led me to Probabilistic FOAM. Picture a circle centered on the start. Its radius depends on the distance to the nearest obstacle. Pick a point on that circle, work out how much room is around it and grow another circle. Keep track of which circle each new one came from. When the search reaches the goal, those links give you a route back to the start.",
+        ],
+        file: "src/algorithms/classic/sample_based/probabilistic_foam_pfm.py",
+      },
+      {
+        heading: "Four ways to choose the next circle",
+        paragraphs: [
+          "I implemented four variations in PathBench’s sampling-based planner directory. The baseline, PFM, expands one generation of circles at a time. That explores multiple directions, including some that lead away from the destination. The goal-biased version, GBPF, occasionally aims directly toward the goal.",
+          "The radius-biased version, RBPF, gives a larger circle a greater chance of being picked for expansion. A wide hallway therefore attracts more of the search. The heuristic version, HPF, keeps a priority queue of candidates so it can account for the cost of the route so far and the distance still to go. A narrow doorway is an interesting test for all four. The widest available space may lead nowhere, and the small opening may be the only way through.",
+        ],
+        file: "src/algorithms/classic/sample_based/probabilistic_foam_hpf.py",
+      },
+      {
+        heading: "Making the comparison repeatable",
+        paragraphs: [
+          "I added five urban layouts, including a parking lot, a city park and a T-intersection. I kept the existing non-urban maps in the study. The final data covers 21 maps and 13 planners. I used the map and trial as a way to compare different approaches to the same start and goal.",
+          "I automated the batches in PowerShell. The runner passes a seed to PathBench, sets a time limit for each planner and map pair, and periodically backs up the accumulated rows. The file keeps the start, goal, completion flag, runtime and route measurements together. Those fields mattered when I went back to see why a run looked unusual.",
+        ],
+        file: "run_all_benchmarks.ps1",
+      },
+      {
+        heading: "A failed route can still have a clearance score",
+        paragraphs: [
+          "Take the first recorded Urban City Grid trial from (11, 16) to (8, 2). A* and the goal-biased FOAM planner both reached the destination with almost the same clearance. Three other FOAM variants in that set stopped short. Each still had a numerical clearance value. Counting those values as completed routes would have changed the comparison.",
+          "I kept all 4,081 attempts for the success question. For the route comparison I filtered on reaching the goal. That left 947 FOAM routes and 2,016 routes from the other planners. For each recorded position, PathBench finds the nearest obstacle and averages those distances along the route. A single tight squeeze can get lost in that average.",
+        ],
+        file: "src/algorithms/basic_testing.py",
+      },
+      {
+        heading: "What I could conclude",
+        paragraphs: [
+          "The median of those route averages was 1.810 grid units for FOAM and 1.558 for the other planners. The clearance difference was statistically significant in the group comparison (Mann–Whitney U, p < 0.001). The success-rate and runtime tests did not detect a significant group difference. That leaves open the possibility of smaller differences or tradeoffs on a particular map.",
+          "The strongest result I can defend is about the space around completed routes in these simulations. For a physical robot I’d also want the tightest point along each route and the width of the robot itself. A path with plenty of space on average can still fail at one doorway.",
+        ],
+        file: "README.md",
+      },
+    ],
+  },
+  {
     id: "gas",
     demoLabel: "Gas localization",
     demo: "gas", // shows the gas-source demo inside this project
@@ -199,61 +254,6 @@ export const projects = [
         commit: "2c3d019880c323d0a41f5173c35f65390ba388ec",
         title: "Account for repeated evidence",
         detail: "The August snapshot uses every fifteenth time step because adjacent readings are correlated. The plots track uncertainty alongside the estimated location.",
-      },
-    ],
-  },
-  {
-    id: "paths",
-    demoLabel: "Path planning",
-    demo: "paths", // shows the interactive path-planning demo inside this project
-    title: "Benchmarking safety-oriented path planners",
-    dates: "Dec 2025 – Apr 2026",
-    blurb: "I compared four FOAM variants with nine other planners across 4,081 simulated runs to see how much space they left around obstacles.",
-    stack: ["Python", "NumPy", "Matplotlib", "Bash", "PowerShell"],
-    links: { paper: "", github: "https://github.com/Omkaarcodes/PathBench-FOAM-Benchmark" },
-    outcome: "Across 2,963 successful runs, median obstacle clearance was 1.810 for FOAM and 1.558 for the other planners.",
-    introduction: "I wanted to take on a path-planning project. I started with a question I could answer by looking at two routes on the same map. If both planners reach the destination, how do I decide which route I’d rather give a robot? One might cut close to every corner. The other might leave the robot room to drift a little before it hits anything.",
-    revision: "3ac70e85cb4fc6ddf9e9ad7392ab098eda956f13",
-    sections: [
-      {
-        heading: "Turning that question into an experiment",
-        paragraphs: [
-          "I used PathBench so I could put different algorithms on the same maps and collect their routes in one format. A* gave me a familiar grid search. RRT gave me a planner that samples points and grows a tree toward them. I wanted to see what would change if the planner explicitly represented how much open space surrounded each point.",
-          "That led me to Probabilistic FOAM. Picture a circle centered on the start. Its radius depends on the distance to the nearest obstacle. Pick a point on that circle, work out how much room is around it and grow another circle. Keep track of which circle each new one came from. When the search reaches the goal, those links give you a route back to the start.",
-        ],
-        file: "src/algorithms/classic/sample_based/probabilistic_foam_pfm.py",
-      },
-      {
-        heading: "Four ways to choose the next circle",
-        paragraphs: [
-          "I implemented four variations in PathBench’s sampling-based planner directory. The baseline, PFM, expands one generation of circles at a time. That explores multiple directions, including some that lead away from the destination. The goal-biased version, GBPF, occasionally aims directly toward the goal.",
-          "The radius-biased version, RBPF, gives a larger circle a greater chance of being picked for expansion. A wide hallway therefore attracts more of the search. The heuristic version, HPF, keeps a priority queue of candidates so it can account for the cost of the route so far and the distance still to go. A narrow doorway is an interesting test for all four. The widest available space may lead nowhere, and the small opening may be the only way through.",
-        ],
-        file: "src/algorithms/classic/sample_based/probabilistic_foam_hpf.py",
-      },
-      {
-        heading: "Making the comparison repeatable",
-        paragraphs: [
-          "I added five urban layouts, including a parking lot, a city park and a T-intersection. I kept the existing non-urban maps in the study. The final data covers 21 maps and 13 planners. I used the map and trial as a way to compare different approaches to the same start and goal.",
-          "I automated the batches in PowerShell. The runner passes a seed to PathBench, sets a time limit for each planner and map pair, and periodically backs up the accumulated rows. The file keeps the start, goal, completion flag, runtime and route measurements together. Those fields mattered when I went back to see why a run looked unusual.",
-        ],
-        file: "run_all_benchmarks.ps1",
-      },
-      {
-        heading: "A failed route can still have a clearance score",
-        paragraphs: [
-          "Take the first recorded Urban City Grid trial from (11, 16) to (8, 2). A* and the goal-biased FOAM planner both reached the destination with almost the same clearance. Three other FOAM variants in that set stopped short. Each still had a numerical clearance value. Counting those values as completed routes would have changed the comparison.",
-          "I kept all 4,081 attempts for the success question. For the route comparison I filtered on reaching the goal. That left 947 FOAM routes and 2,016 routes from the other planners. For each recorded position, PathBench finds the nearest obstacle and averages those distances along the route. A single tight squeeze can get lost in that average.",
-        ],
-        file: "src/algorithms/basic_testing.py",
-      },
-      {
-        heading: "What I could conclude",
-        paragraphs: [
-          "The median of those route averages was 1.810 grid units for FOAM and 1.558 for the other planners. The clearance difference was statistically significant in the group comparison (Mann–Whitney U, p < 0.001). The success-rate and runtime tests did not detect a significant group difference. That leaves open the possibility of smaller differences or tradeoffs on a particular map.",
-          "The strongest result I can defend is about the space around completed routes in these simulations. For a physical robot I’d also want the tightest point along each route and the width of the robot itself. A path with plenty of space on average can still fail at one doorway.",
-        ],
-        file: "README.md",
       },
     ],
   },
