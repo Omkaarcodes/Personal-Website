@@ -461,10 +461,11 @@ export const writeups = [
     slug: "robot-pcb",
     title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "A custom PCB for GTXR’s rocket ground station.",
+    summary: "A ground station PCB for Georgia Tech Experimental Rocketry.",
     dates: "",
     writeup: [
-      "A teammate and I designed GTXR’s ground box PCB so mission control could monitor and shunt six rocket subsystems independently. Each has its own switch and status lights.",
+      "Georgia Tech Experimental Rocketry (GTXR) is a student team within Georgia Tech’s Ramblin’ Rocket Club. Our goal is to be the first collegiate team to launch a two-stage rocket to the Kármán line, the boundary of space 100 km above Earth.",
+      "My part of that mission is on the ground. A teammate and I designed the ground box PCB so mission control could monitor and shunt six rocket subsystems independently. Each has its own switch and status lights.",
     ],
     milestones: [
       {
