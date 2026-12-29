@@ -225,7 +225,7 @@ function ProjectMedia({ items }) {
     <div className="writeup-media">
       {items.map((m) => (
         <figure key={m.src}>
-          {m.detail ? (
+          {m.fullSize ? (
             <a className="detail-image" href={m.src} target="_blank" rel="noreferrer" aria-label={`Open full image in a new tab — ${m.caption}`}>
               <img src={m.src} alt={m.caption} loading="lazy" />
               <span>Full image ↗</span>
@@ -233,9 +233,7 @@ function ProjectMedia({ items }) {
           ) : isVideo(m)
             ? <video src={m.src} poster={m.poster} controls playsInline preload="metadata" aria-label={m.caption} />
             : <img src={m.src} alt={m.caption} loading="lazy" />}
-          <figcaption>
-            {m.detail ? <><h2>{m.heading}</h2><p>{m.detail}</p></> : m.caption}
-          </figcaption>
+          <figcaption>{m.caption}</figcaption>
         </figure>
       ))}
     </div>
