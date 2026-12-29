@@ -8,18 +8,21 @@ export const site = {
   resume: "/media/Omkaar_Resume.pdf",
 };
 
-// Listed newest first (by start date). Put new projects at the top.
+// The lead project gets its own section above the scrolling projects.
 export const projects = [
   {
     id: "robot-dog",
-    shortTitle: "Robot dog",
-    title: "Robot dog Reality API integration",
+    featured: true,
+    category: "Robot localization",
+    title: "Tracking a robot dog in 3D",
     dates: "2026",
-    blurb: "I streamed position and LiDAR data from a Unitree Go2 into a 3D model of the lab so you can follow the robot as it moves.",
+    blurb: "I stream a Unitree Go2’s position and LiDAR scans into a live 3D map of Georgia Tech’s Extended Reality Lab.",
+    challenge: "When the dog turns, the walls should stay put. Pairing an old scan with a new heading can make them appear to move. I matched each scan to the latest pose available when it arrived.",
+    nextQuestion: "Now I’m asking how reliably the dog can find its starting position by matching those scans to the lab’s floor plan.",
     stack: ["Python", "ROS 2", "WebSockets", "Protobuf"],
     links: { github: "https://github.com/LilG0053/RealityAPIServer" },
     outcome: "I got live pose and LiDAR data into the lab dashboard. The first working point cloud refreshed at about 5 Hz.",
-    introduction: "I could watch the Unitree Go2 walk across the lab. I wanted someone looking at the Reality API dashboard to be able to follow the same walk and see the walls the robot was sensing. That gave me two jobs at GTXR Robotics. First I had to get the robot’s data into a shared 3D room. Then I had to work out where the robot’s own map fit inside that room.",
+    introduction: "I could watch the Unitree Go2 walk across the lab. I wanted someone looking at the Reality API dashboard to be able to follow the same walk and see the walls the robot was sensing. That gave me two jobs at Georgia Tech’s Extended Reality Lab. First I had to get the robot’s data into a shared 3D room. Then I had to work out where the robot’s own map fit inside that room.",
     revision: "c59271bd50a0a2cfd92538d18b1a5b5e0276cc30",
     sections: [
       {
@@ -116,6 +119,7 @@ export const projects = [
   },
   {
     id: "paths",
+    category: "Algorithms & autonomy",
     demoLabel: "Path planning",
     demo: "paths", // shows the interactive path-planning demo inside this project
     title: "Benchmarking safety-oriented path planners",
@@ -171,6 +175,7 @@ export const projects = [
   },
   {
     id: "gas",
+    category: "Simulation & estimation",
     demoLabel: "Gas localization",
     demo: "gas", // shows the gas-source demo inside this project
     title: "Confined-space gas diffusion localization",
@@ -259,6 +264,7 @@ export const projects = [
   },
   {
     id: "amcraft",
+    category: "Software & education",
     title: "AMCraft",
     preview: {
       animation: "/media/amcraft.gif",
@@ -387,63 +393,22 @@ export const projects = [
 ];
 
 
-export const liveProjects = [
-  {
-    id: "digital-design-onboarding-f26",
-    title: "RV32I Processor Implementation",
-    status: "Integration & verification",
-    summary: "Building a small RV32I-style single-core processor that fetches instructions, executes the required instruction set, accesses SRAM, and halts cleanly on ebreak.",
-    current: "Connecting the CPU implementation through cpu_top.sv and validating the complete processor with the provided memory controller, SRAM wrappers, and testbench.",
-    next: "Run the smoke tests and full RTL tests through Cadence, then debug any integration or timing issues revealed by the processor testbench.",
-    stack: ["SystemVerilog", "Verilog", "Cadence"],
-    repo: "https://github.com/Omkaarcodes/Verilog-CPU",
-    actionItems: [
-      { label: "Connect the CPU modules through cpu_top.sv", done: true },
-      { label: "Verify SRAM timing, load/store handshakes, and register writeback", done: false },
-      { label: "Verify instruction fetch, decode, branches, and program-counter updates", done: false },
-      { label: "Confirm ebreak halts cleanly without extra memory operations", done: false },
-      { label: "Run smoke tests and inspect Cadence waveforms for integration issues", done: false },
-      { label: "Document the final design and verification results", done: false },
-    ],
-  },
-  {
-    id: "robot-dog-reality-api",
-    page: "robot-dog", // writeup page at /projects/robot-dog
-    title: "Robot dog Reality API integration",
-    status: "Complete",
-    summary: "Bridging a robot dog’s ROS localization and LiDAR data into a Reality API (a local shared-environment representation of the Georgia Tech Extended Reality Lab), visualized through a dashboard.",
-    current: "The dog client sends position and LiDAR data to the Reality API server, and the dashboard displays them in a model of the lab.",
-    next: "All checklist goals are complete.",
-    stack: ["Python", "ROS", "rosbridge", "WebSockets", "Protobuf"],
-    repo: "https://github.com/LilG0053/RealityAPIServer",
-    actionItems: [
-      {
-        label: "Confirm the client connects and the dog appears in the dashboard",
-        done: true,
-      },
-      {
-        label: "Validate coordinate conversion and the server offset",
-        done: true,
-      },
-      {
-        label: "Stream and visualize LiDAR point-cloud data in the dashboard",
-        done: true,
-      },
-      {
-        label: "Verify heartbeat timeout behavior and resilience to connection issues",
-        done: true,
-      },
-      {
-        label: "Test invalid pose data and document latency, dropped messages, and offsets",
-        done: true,
-      },
-    ],
-  },
-];
+export const processor = {
+  title: "Building a RISC‑V processor",
+  summary: "My first Go2 dashboard refreshed about five times a second. In a separate project, I’m exploring timing one clock cycle at a time. I’m building a single-core processor in SystemVerilog that supports a subset of RV32I instructions.",
+  current: "A memory read takes several cycles. I’m checking that the CPU waits for the data before using it.",
+  repo: "https://github.com/Omkaarcodes/Verilog-CPU",
+  actionItems: [
+    { label: "Connect the CPU modules through cpu_top.sv", done: true },
+    { label: "Verify SRAM timing, load/store handshakes, and register writeback", done: false },
+    { label: "Verify instruction fetch, decode, branches, and program-counter updates", done: false },
+    { label: "Confirm ebreak halts cleanly without extra memory operations", done: false },
+    { label: "Run smoke tests and inspect Cadence waveforms for integration issues", done: false },
+    { label: "Document the final design and verification results", done: false },
+  ],
+};
 
-// Each entry gets its own page at /projects/<slug>, linked from "Photos & media".
-// Put files in public/media. To add a project, copy one entry and edit it.
-// Leave dates as "" to hide it. Move an entry between the two lists to regroup it.
+// Match a featured project’s id to add media to its page.
 export const writeups = [
   {
     slug: "robot-dog",
@@ -452,16 +417,18 @@ export const writeups = [
     summary: "LiDAR mapping and position data from a Unitree Go2.",
     dates: "2026",
     media: [
+      { src: "/media/Robot Dog Moving.mp4", poster: "/media/go2-lab.webp", caption: "The Unitree Go2 in the lab." },
       { src: "/media/LIDAR Map Dog.jpg", caption: "LiDAR point cloud from the Unitree Go2." },
-      { src: "/media/Robot Dog Moving.mp4", caption: "The Unitree Go2 in the lab." },
       { src: "/media/Position Trasmission Logs.mp4", caption: "Position data being transmitted from the dog." },
     ],
   },
   {
     slug: "robot-pcb",
+    category: "Electronics design",
+    cardTitle: "Ground box PCB",
     title: "PCB and Electronics Projects",
     cover: "/media/pcb-render.png",
-    summary: "A ground station PCB for Georgia Tech Experimental Rocketry.",
+    summary: "A teammate and I designed the board that lets Georgia Tech Experimental Rocketry’s ground crew monitor six subsystems.",
     dates: "",
     writeup: [
       "Georgia Tech Experimental Rocketry (GTXR) is a student team within Georgia Tech’s Ramblin’ Rocket Club. Our goal is to be the first collegiate team to launch a two-stage rocket to the Kármán line, the boundary of space 100 km above Earth.",
@@ -503,12 +470,9 @@ export const writeups = [
       },
     ],
   },
-];
-
-// Earlier work, listed under "High school".
-export const highSchool = [
   {
     slug: "frc-9015",
+    category: "Robotics & controls",
     title: "FRC Team 9015",
     cover: "/media/robot-build.jpg",
     summary: "From wiring a wooden shooter prototype to programming autonomous routines and mentoring teammates.",
@@ -530,9 +494,10 @@ export const highSchool = [
   },
   {
     slug: "oscar",
+    category: "Electromechanical systems",
     title: "Oscar the Trashcan",
     cover: "/media/robot-repair.jpg",
-    summary: "A motorized lid driven by a linear actuator.",
+    summary: "I wired a relay and linear actuator into Oscar’s motor system so a button press could lift the lid.",
     dates: "",
     writeup: [
       "Added a linear actuator to Oscar's existing motor system and wired a 24V-to-5V relay interface, so a button press could raise and lower the lid.",
@@ -545,9 +510,9 @@ export const highSchool = [
   },
   {
     slug: "outreach",
+    summary: "My high school cut its robotics program the year I arrived. I found a team in Jersey City, and I wanted other kids to get that chance earlier. I helped start workshops at the public library and taught Arduino at a summer camp. At Liberty Science Center, I put kids in the driver’s seat for a game of soccer with the same type of XRP robot I started with.",
     title: "Outreach and teaching",
     cover: "/media/lsc-xrp-outreach.jpg",
-    summary: "How a homemade arcade console helped me plan an Arduino summer course.",
     dates: "",
     writeup: [
       "Elementary school kids would wander into our makerspace and ask about the “battle bots” we were building. I’d almost missed out on robotics when my school cut its program, and here were kids who wanted to get started years earlier than I had.",
